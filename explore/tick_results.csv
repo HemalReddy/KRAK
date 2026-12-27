@@ -1,0 +1,178 @@
+brand,mic,idea,test_clips,exact,exact_low95,exact_high95,within_one,correlation,mean_predicted,mean_label,settings
+A,all,always guess commonest label,751,0.1292,0.107,0.155,0.4274,,5.0,3.0067,
+A,lab_condenser,always guess commonest label,257,0.1284,0.0929,0.1748,0.4553,,5.0,3.0856,
+A,contact_piezo,always guess commonest label,244,0.1516,0.1121,0.202,0.4385,,5.0,3.0615,
+A,phone,always guess commonest label,250,0.108,0.0753,0.1526,0.388,,5.0,2.872,
+A,all,count all clicks,751,0.1531,0.1291,0.1806,0.4274,0.2879,3.3049,3.0067,
+A,lab_condenser,count all clicks,257,0.0973,0.0668,0.1397,0.3268,0.0575,2.1595,3.0856,jump>=12
+A,contact_piezo,count all clicks,244,0.1803,0.1372,0.2334,0.4877,0.597,4.1721,3.0615,jump>=14
+A,phone,count all clicks,250,0.184,0.1409,0.2367,0.472,0.4348,3.636,2.872,jump>=5
+A,all,height: taller count,751,0.1744,0.149,0.2032,0.4514,0.2417,2.4234,3.0067,
+A,lab_condenser,height: taller count,257,0.1362,0.0996,0.1835,0.3385,-0.0175,0.7743,3.0856,"jump>=12, height >= 0.3027"
+A,contact_piezo,height: taller count,244,0.1926,0.1481,0.2467,0.5287,0.4647,3.2623,3.0615,"jump>=14, height >= 0.1833"
+A,phone,height: taller count,250,0.196,0.1515,0.2497,0.492,0.4166,3.3,2.872,"jump>=5, height >= 0.07232"
+A,all,height: shorter count,751,0.1784,0.1527,0.2074,0.4221,0.1594,1.7577,3.0067,
+A,lab_condenser,height: shorter count,257,0.1362,0.0996,0.1835,0.3191,0.062,0.6459,3.0856,"jump>=12, height < 0.2231"
+A,contact_piezo,height: shorter count,244,0.2049,0.159,0.26,0.4672,0.2129,1.8197,3.0615,"jump>=12, height < 0.2183"
+A,phone,height: shorter count,250,0.196,0.1515,0.2497,0.484,0.2871,2.84,2.872,"jump>=5, height < 0.1428"
+A,all,duration: longer count,751,0.2557,0.2258,0.288,0.6298,0.5365,2.9161,3.0067,
+A,lab_condenser,duration: longer count,257,0.2335,0.1859,0.2889,0.6342,0.5713,2.8366,3.0856,"jump>=5, duration >= 33"
+A,contact_piezo,duration: longer count,244,0.3197,0.2643,0.3806,0.7295,0.7209,3.2418,3.0615,"jump>=8, duration >= 31"
+A,phone,duration: longer count,250,0.216,0.1695,0.2711,0.528,0.3178,2.68,2.872,"jump>=4, duration >= 17"
+A,all,duration: shorter count,751,0.1904,0.1639,0.22,0.518,0.4022,2.8961,3.0067,
+A,lab_condenser,duration: shorter count,257,0.1673,0.1267,0.2178,0.5136,0.4244,3.3969,3.0856,"jump>=5, duration < 35"
+A,contact_piezo,duration: shorter count,244,0.1885,0.1444,0.2423,0.5123,0.3881,2.7582,3.0615,"jump>=12, duration < 35"
+A,phone,duration: shorter count,250,0.216,0.1695,0.2711,0.528,0.4007,2.516,2.872,"jump>=5, duration < 24"
+A,all,tail: tailed count,751,0.1531,0.1291,0.1806,0.3955,0.1651,1.1957,3.0067,
+A,lab_condenser,tail: tailed count,257,0.1595,0.1198,0.2093,0.4942,0.2475,2.6654,3.0856,"jump>=5, tail_db >= 2"
+A,contact_piezo,tail: tailed count,244,0.1516,0.1121,0.202,0.3607,0.2939,0.6311,3.0615,"jump>=4, tail_db >= 2"
+A,phone,tail: tailed count,250,0.148,0.1093,0.1973,0.328,0.0544,0.236,2.872,"jump>=7, tail_db >= 2"
+A,all,tail: UNtailed count,751,0.221,0.1928,0.2521,0.5819,0.5385,3.4487,3.0067,
+A,lab_condenser,tail: UNtailed count,257,0.3307,0.2761,0.3904,0.6965,0.6714,3.4436,3.0856,"jump>=6, tail_db < 3"
+A,contact_piezo,tail: UNtailed count,244,0.1434,0.105,0.193,0.5369,0.5466,3.7746,3.0615,"jump>=14, tail_db < 2"
+A,phone,tail: UNtailed count,250,0.184,0.1409,0.2367,0.508,0.3892,3.136,2.872,"jump>=5, tail_db < 2"
+A,all,exploratory: lower pitch count,751,0.3249,0.2924,0.3592,0.7284,0.6724,2.727,3.0067,
+A,lab_condenser,exploratory: lower pitch count,257,0.3463,0.2908,0.4064,0.7432,0.7076,2.8872,3.0856,"jump>=6, pitch < 156.2"
+A,contact_piezo,exploratory: lower pitch count,244,0.3607,0.303,0.4226,0.832,0.8377,3.2459,3.0615,"jump>=10, pitch < 156.2"
+A,phone,exploratory: lower pitch count,250,0.268,0.2169,0.3261,0.612,0.4911,2.056,2.872,"jump>=4, pitch < 158.2"
+A,all,exploratory: earlier count,751,0.2716,0.241,0.3046,0.6551,0.622,3.1318,3.0067,
+A,lab_condenser,exploratory: earlier count,257,0.2646,0.2144,0.3217,0.6498,0.6682,2.8249,3.0856,"jump>=5, time < 0.4058"
+A,contact_piezo,exploratory: earlier count,244,0.3361,0.2797,0.3975,0.7336,0.7757,3.3893,3.0615,"jump>=6, time < 0.49"
+A,phone,exploratory: earlier count,250,0.216,0.1695,0.2711,0.584,0.5126,3.196,2.872,"jump>=4, time < 0.6059"
+A,all,exploratory: pitch+time+duration,751,0.3316,0.2988,0.366,0.6911,0.6436,2.8509,3.0067,
+A,lab_condenser,exploratory: pitch+time+duration,257,0.358,0.3019,0.4183,0.6848,0.6979,2.5875,3.0856,"jump>=4, wrongness < -1.26"
+A,contact_piezo,exploratory: pitch+time+duration,244,0.4385,0.3777,0.5013,0.8115,0.8208,3.1025,3.0615,"jump>=6, wrongness < -1.111"
+A,phone,exploratory: pitch+time+duration,250,0.2,0.1551,0.254,0.58,0.4837,2.876,2.872,"jump>=4, wrongness < -0.5835"
+B,all,always guess commonest label,751,0.1571,0.1328,0.1849,0.3169,,6.0,3.1784,
+B,lab_condenser,always guess commonest label,251,0.1753,0.1333,0.2271,0.3227,,6.0,3.2271,
+B,contact_piezo,always guess commonest label,244,0.1393,0.1015,0.1884,0.3197,,6.0,3.082,
+B,phone,always guess commonest label,256,0.1562,0.1169,0.2058,0.3086,,6.0,3.2227,
+B,all,count all clicks,751,0.1105,0.09,0.135,0.3609,0.596,4.4274,3.1784,
+B,lab_condenser,count all clicks,251,0.1036,0.0717,0.1474,0.3307,0.5973,4.9044,3.2271,jump>=10
+B,contact_piezo,count all clicks,244,0.0328,0.0167,0.0634,0.2582,0.8946,5.2828,3.082,jump>=14
+B,phone,count all clicks,256,0.1914,0.1479,0.244,0.4883,0.4736,3.1445,3.2227,jump>=10
+B,all,height: taller count,751,0.1877,0.1614,0.2172,0.4381,0.2941,1.482,3.1784,
+B,lab_condenser,height: taller count,251,0.1992,0.1545,0.253,0.4064,0.2461,1.1275,3.2271,"jump>=10, height >= 0.3542"
+B,contact_piezo,height: taller count,244,0.2172,0.1701,0.2731,0.4877,0.3494,1.623,3.082,"jump>=4, height >= 0.3128"
+B,phone,height: taller count,256,0.1484,0.1101,0.1972,0.4219,0.2974,1.6953,3.2227,"jump>=10, height >= 0.13"
+B,all,height: shorter count,751,0.1664,0.1415,0.1948,0.4088,0.2511,1.6405,3.1784,
+B,lab_condenser,height: shorter count,251,0.1275,0.0918,0.1744,0.3267,0.0613,0.7968,3.2271,"jump>=7, height < 0.1909"
+B,contact_piezo,height: shorter count,244,0.1803,0.1372,0.2334,0.4139,0.2624,1.2705,3.082,"jump>=6, height < 0.1944"
+B,phone,height: shorter count,256,0.1914,0.1479,0.244,0.4844,0.4264,2.8203,3.2227,"jump>=10, height < 0.1898"
+B,all,duration: longer count,751,0.277,0.2462,0.31,0.6818,0.6575,2.735,3.1784,
+B,lab_condenser,duration: longer count,251,0.247,0.1977,0.3039,0.6494,0.5775,2.49,3.2271,"jump>=10, duration >= 7"
+B,contact_piezo,duration: longer count,244,0.2992,0.2452,0.3594,0.6721,0.6928,2.4303,3.082,"jump>=6, duration >= 7"
+B,phone,duration: longer count,256,0.2852,0.2333,0.3433,0.7227,0.7383,3.2656,3.2227,"jump>=7, duration >= 7"
+B,all,duration: shorter count,751,0.2051,0.1777,0.2354,0.5193,0.4098,2.8216,3.1784,
+B,lab_condenser,duration: shorter count,251,0.1992,0.1545,0.253,0.5339,0.4179,3.0598,3.2271,"jump>=5, duration < 7"
+B,contact_piezo,duration: shorter count,244,0.2172,0.1701,0.2731,0.5697,0.5619,3.1311,3.082,"jump>=12, duration < 7"
+B,phone,duration: shorter count,256,0.1992,0.1549,0.2524,0.457,0.3186,2.293,3.2227,"jump>=10, duration < 9"
+B,all,tail: tailed count,751,0.1491,0.1254,0.1764,0.3515,0.0914,1.1917,3.1784,
+B,lab_condenser,tail: tailed count,251,0.1594,0.1193,0.2097,0.3944,-0.1078,2.1912,3.2271,"jump>=4, tail_db >= 5"
+B,contact_piezo,tail: tailed count,244,0.168,0.1263,0.22,0.3689,0.2788,0.6557,3.082,"jump>=4, tail_db >= 2"
+B,phone,tail: tailed count,256,0.1211,0.0866,0.1668,0.293,0.2213,0.7227,3.2227,"jump>=4, tail_db >= 2"
+B,all,tail: UNtailed count,751,0.261,0.2308,0.2936,0.5846,0.6565,3.6671,3.1784,
+B,lab_condenser,tail: UNtailed count,251,0.4462,0.386,0.5081,0.7729,0.7968,3.6135,3.2271,"jump>=8, tail_db < 4"
+B,contact_piezo,tail: UNtailed count,244,0.1434,0.105,0.193,0.4549,0.8493,4.6598,3.082,"jump>=14, tail_db < 2"
+B,phone,tail: UNtailed count,256,0.1914,0.1479,0.244,0.5234,0.473,2.7734,3.2227,"jump>=10, tail_db < 2"
+B,all,exploratory: lower pitch count,751,0.3502,0.3169,0.385,0.7856,0.7837,3.1465,3.1784,
+B,lab_condenser,exploratory: lower pitch count,251,0.3506,0.2942,0.4115,0.7291,0.7414,3.3147,3.2271,"jump>=8, pitch < 3287"
+B,contact_piezo,exploratory: lower pitch count,244,0.4016,0.3421,0.4642,0.8484,0.8568,3.1025,3.082,"jump>=14, pitch < 3305"
+B,phone,exploratory: lower pitch count,256,0.3008,0.2479,0.3596,0.7812,0.7634,3.0234,3.2227,"jump>=5, pitch < 3244"
+B,all,exploratory: earlier count,751,0.3129,0.2808,0.347,0.7137,0.7181,3.3009,3.1784,
+B,lab_condenser,exploratory: earlier count,251,0.2669,0.216,0.3249,0.6733,0.7645,3.9402,3.2271,"jump>=4, time < 0.529"
+B,contact_piezo,exploratory: earlier count,244,0.3443,0.2875,0.4059,0.7787,0.7875,3.2377,3.082,"jump>=14, time < 0.489"
+B,phone,exploratory: earlier count,256,0.3281,0.2735,0.3878,0.6914,0.7293,2.7344,3.2227,"jump>=6, time < 0.419"
+B,all,exploratory: pitch+time+duration,751,0.4447,0.4096,0.4805,0.8136,0.8049,3.1731,3.1784,
+B,lab_condenser,exploratory: pitch+time+duration,251,0.4143,0.3551,0.4761,0.7649,0.7302,3.1315,3.2271,"jump>=8, wrongness < -0.8707"
+B,contact_piezo,exploratory: pitch+time+duration,244,0.5041,0.4418,0.5663,0.8893,0.8928,3.2541,3.082,"jump>=14, wrongness < -0.5158"
+B,phone,exploratory: pitch+time+duration,256,0.418,0.3592,0.4792,0.7891,0.7962,3.1367,3.2227,"jump>=7, wrongness < -0.6703"
+C,all,always guess commonest label,750,0.136,0.1133,0.1624,0.4173,,2.0,3.0453,
+C,lab_condenser,always guess commonest label,241,0.1245,0.0886,0.1721,0.4564,,2.0,3.0788,
+C,contact_piezo,always guess commonest label,247,0.1457,0.1072,0.1952,0.4049,,2.0,2.9636,
+C,phone,always guess commonest label,262,0.1374,0.1009,0.1844,0.3931,,2.0,3.0916,
+C,all,count all clicks,750,0.144,0.1207,0.1709,0.44,0.1769,2.5333,3.0453,
+C,lab_condenser,count all clicks,241,0.1203,0.0851,0.1675,0.3402,-0.1147,1.0498,3.0788,jump>=12
+C,contact_piezo,count all clicks,247,0.166,0.1248,0.2174,0.5466,0.5904,3.7814,2.9636,jump>=12
+C,phone,count all clicks,262,0.145,0.1075,0.1928,0.4313,0.2139,2.7214,3.0916,jump>=7
+C,all,height: taller count,750,0.1933,0.1667,0.2231,0.4413,0.2685,2.1867,3.0453,
+C,lab_condenser,height: taller count,241,0.1784,0.1352,0.2317,0.4813,0.2355,2.8506,3.0788,"jump>=6, height >= 0.2451"
+C,contact_piezo,height: taller count,247,0.1984,0.1534,0.2526,0.4818,0.3796,2.3806,2.9636,"jump>=4, height >= 0.3356"
+C,phone,height: taller count,262,0.2023,0.1581,0.2551,0.3664,0.2195,1.3931,3.0916,"jump>=4, height >= 0.1911"
+C,all,height: shorter count,750,0.1493,0.1256,0.1766,0.4493,0.2234,2.5013,3.0453,
+C,lab_condenser,height: shorter count,241,0.1743,0.1316,0.2272,0.4523,0.1895,2.1369,3.0788,"jump>=7, height < 0.3293"
+C,contact_piezo,height: shorter count,247,0.1498,0.1107,0.1996,0.5142,0.3692,3.0364,2.9636,"jump>=12, height < 0.4147"
+C,phone,height: shorter count,262,0.126,0.0911,0.1716,0.3855,0.1749,2.3321,3.0916,"jump>=7, height < 0.2125"
+C,all,duration: longer count,750,0.232,0.2032,0.2635,0.6053,0.4308,2.4213,3.0453,
+C,lab_condenser,duration: longer count,241,0.2407,0.191,0.2984,0.5975,0.2484,2.1535,3.0788,"jump>=6, duration >= 60"
+C,contact_piezo,duration: longer count,247,0.2146,0.168,0.2699,0.583,0.4728,2.2632,2.9636,"jump>=4, duration >= 69"
+C,phone,duration: longer count,262,0.2405,0.1927,0.2957,0.6336,0.5506,2.8168,3.0916,"jump>=4, duration >= 65"
+C,all,duration: shorter count,750,0.232,0.2032,0.2635,0.552,0.4128,2.4573,3.0453,
+C,lab_condenser,duration: shorter count,241,0.2199,0.1722,0.2764,0.5726,0.4585,3.1079,3.0788,"jump>=4, duration < 64"
+C,contact_piezo,duration: shorter count,247,0.3239,0.2686,0.3846,0.6397,0.6206,2.5344,2.9636,"jump>=6, duration < 64"
+C,phone,duration: shorter count,262,0.1565,0.1175,0.2054,0.4504,0.2228,1.7863,3.0916,"jump>=4, duration < 52"
+C,all,tail: tailed count,750,0.1387,0.1158,0.1652,0.3627,0.0837,0.8493,3.0453,
+C,lab_condenser,tail: tailed count,241,0.1079,0.0747,0.1534,0.3942,-0.1739,1.3693,3.0788,"jump>=5, tail_db >= 8"
+C,contact_piezo,tail: tailed count,247,0.166,0.1248,0.2174,0.3644,0.2715,0.6073,2.9636,"jump>=4, tail_db >= 2"
+C,phone,tail: tailed count,262,0.1412,0.1042,0.1886,0.3321,0.1915,0.5992,3.0916,"jump>=4, tail_db >= 2"
+C,all,tail: UNtailed count,750,0.236,0.207,0.2677,0.6,0.6299,3.676,3.0453,
+C,lab_condenser,tail: UNtailed count,241,0.4191,0.3585,0.4822,0.8382,0.7541,2.9876,3.0788,"jump>=4, tail_db < 3"
+C,contact_piezo,tail: UNtailed count,247,0.1417,0.1037,0.1907,0.4696,0.7581,4.2834,2.9636,"jump>=8, tail_db < 2"
+C,phone,tail: UNtailed count,262,0.1565,0.1175,0.2054,0.5038,0.4992,3.7366,3.0916,"jump>=5, tail_db < 2"
+C,all,exploratory: lower pitch count,750,0.3493,0.3161,0.3841,0.7707,0.7123,2.7707,3.0453,
+C,lab_condenser,exploratory: lower pitch count,241,0.3693,0.3109,0.4318,0.8008,0.7592,2.9253,3.0788,"jump>=4, pitch < 1133"
+C,contact_piezo,exploratory: lower pitch count,247,0.3968,0.3378,0.4589,0.8583,0.8275,2.9231,2.9636,"jump>=4, pitch < 1129"
+C,phone,exploratory: lower pitch count,262,0.2863,0.2349,0.3438,0.6603,0.5813,2.4847,3.0916,"jump>=5, pitch < 1139"
+C,all,exploratory: earlier count,750,0.268,0.2375,0.3008,0.596,0.4374,2.4373,3.0453,
+C,lab_condenser,exploratory: earlier count,241,0.2697,0.2176,0.329,0.6929,0.6651,3.6141,3.0788,"jump>=4, time < 0.572"
+C,contact_piezo,exploratory: earlier count,247,0.2794,0.2271,0.3384,0.5506,0.5758,1.6964,2.9636,"jump>=8, time < 0.297"
+C,phone,exploratory: earlier count,262,0.2557,0.2067,0.3118,0.5496,0.3837,2.0534,3.0916,"jump>=5, time < 0.41"
+C,all,exploratory: pitch+time+duration,750,0.424,0.3891,0.4597,0.7667,0.7218,2.7133,3.0453,
+C,lab_condenser,exploratory: pitch+time+duration,241,0.4689,0.4069,0.5319,0.8008,0.7499,2.9212,3.0788,"jump>=4, wrongness < -0.8323"
+C,contact_piezo,exploratory: pitch+time+duration,247,0.4615,0.4004,0.5238,0.8016,0.8053,2.4858,2.9636,"jump>=5, wrongness < -1.154"
+C,phone,exploratory: pitch+time+duration,262,0.3473,0.2923,0.4068,0.7023,0.6411,2.7366,3.0916,"jump>=4, wrongness < -1.013"
+X,all,always guess commonest label,31,0.129,0.0513,0.2885,0.4516,,2.0,3.2581,
+X,lab_condenser,always guess commonest label,10,0.0,0.0,0.2775,0.3,,2.0,3.6,
+X,contact_piezo,always guess commonest label,10,0.1,0.0179,0.4042,0.5,,2.0,3.0,
+X,phone,always guess commonest label,11,0.2727,0.0975,0.5657,0.5455,,2.0,3.1818,
+X,all,count all clicks,31,0.0323,0.0057,0.1619,0.2581,0.7865,5.5161,3.2581,
+X,lab_condenser,count all clicks,10,0.1,0.0179,0.4042,0.3,0.8874,6.0,3.6,jump>=6
+X,contact_piezo,count all clicks,10,0.0,0.0,0.2775,0.3,0.7996,5.2,3.0,jump>=6
+X,phone,count all clicks,11,0.0,0.0,0.2588,0.1818,0.6529,5.3636,3.1818,jump>=6
+X,all,height: taller count,31,0.0968,0.0335,0.249,0.2903,0.3085,0.6129,3.2581,
+X,lab_condenser,height: taller count,10,0.2,0.0567,0.5098,0.5,0.4387,1.2,3.6,"jump>=6, height >= 0.374"
+X,contact_piezo,height: taller count,10,0.0,0.0,0.2775,0.3,0.1851,0.7,3.0,"jump>=6, height >= 0.374"
+X,phone,height: taller count,11,0.0909,0.0162,0.3774,0.0909,,0.0,3.1818,"jump>=6, height >= 0.374"
+X,all,height: shorter count,31,0.129,0.0513,0.2885,0.4194,0.26,2.2581,3.2581,
+X,lab_condenser,height: shorter count,10,0.1,0.0179,0.4042,0.2,-0.2945,1.1,3.6,"jump>=12, height < 0.2936"
+X,contact_piezo,height: shorter count,10,0.2,0.0567,0.5098,0.8,0.6497,2.5,3.0,"jump>=12, height < 0.2936"
+X,phone,height: shorter count,11,0.0909,0.0162,0.3774,0.2727,0.6246,3.0909,3.1818,"jump>=12, height < 0.2936"
+X,all,duration: longer count,31,0.2258,0.1139,0.3981,0.6129,0.5965,3.0968,3.2581,
+X,lab_condenser,duration: longer count,10,0.3,0.1078,0.6032,0.6,0.7735,2.4,3.6,"jump>=5, duration >= 23"
+X,contact_piezo,duration: longer count,10,0.1,0.0179,0.4042,0.8,0.7211,3.5,3.0,"jump>=5, duration >= 23"
+X,phone,duration: longer count,11,0.2727,0.0975,0.5657,0.4545,0.6817,3.3636,3.1818,"jump>=5, duration >= 23"
+X,all,duration: shorter count,31,0.129,0.0513,0.2885,0.4839,0.5407,2.2903,3.2581,
+X,lab_condenser,duration: shorter count,10,0.2,0.0567,0.5098,0.7,0.7024,3.5,3.6,"jump>=4, duration < 22"
+X,contact_piezo,duration: shorter count,10,0.1,0.0179,0.4042,0.3,0.4358,1.4,3.0,"jump>=4, duration < 22"
+X,phone,duration: shorter count,11,0.0909,0.0162,0.3774,0.4545,0.3247,2.0,3.1818,"jump>=4, duration < 22"
+X,all,tail: tailed count,31,0.1935,0.0919,0.3628,0.2903,0.3988,1.3871,3.2581,
+X,lab_condenser,tail: tailed count,10,0.4,0.1682,0.6873,0.5,0.5735,3.3,3.6,"jump>=5, tail_db >= 2"
+X,contact_piezo,tail: tailed count,10,0.2,0.0567,0.5098,0.2,0.3721,0.5,3.0,"jump>=5, tail_db >= 2"
+X,phone,tail: tailed count,11,0.0,0.0,0.2588,0.1818,0.2326,0.4545,3.1818,"jump>=5, tail_db >= 2"
+X,all,tail: UNtailed count,31,0.1613,0.0709,0.3263,0.4516,0.5687,4.2581,3.2581,
+X,lab_condenser,tail: UNtailed count,10,0.3,0.1078,0.6032,0.7,0.6061,3.0,3.6,"jump>=5, tail_db < 2"
+X,contact_piezo,tail: UNtailed count,10,0.1,0.0179,0.4042,0.4,0.8139,4.7,3.0,"jump>=5, tail_db < 2"
+X,phone,tail: UNtailed count,11,0.0909,0.0162,0.3774,0.2727,0.6873,5.0,3.1818,"jump>=5, tail_db < 2"
+X,all,exploratory: lower pitch count,31,0.2581,0.137,0.4325,0.6129,0.7805,4.1613,3.2581,
+X,lab_condenser,exploratory: lower pitch count,10,0.2,0.0567,0.5098,0.5,0.8441,4.9,3.6,"jump>=5, pitch < 814.8"
+X,contact_piezo,exploratory: lower pitch count,10,0.1,0.0179,0.4042,0.7,0.9303,4.2,3.0,"jump>=5, pitch < 814.8"
+X,phone,exploratory: lower pitch count,11,0.4545,0.2127,0.7199,0.6364,0.6622,3.4545,3.1818,"jump>=5, pitch < 814.8"
+X,all,exploratory: earlier count,31,0.3226,0.1857,0.4986,0.6452,0.5991,3.0323,3.2581,
+X,lab_condenser,exploratory: earlier count,10,0.3,0.1078,0.6032,0.4,0.5587,3.1,3.6,"jump>=4, time < 0.4165"
+X,contact_piezo,exploratory: earlier count,10,0.4,0.1682,0.6873,0.8,0.7748,3.4,3.0,"jump>=4, time < 0.4165"
+X,phone,exploratory: earlier count,11,0.2727,0.0975,0.5657,0.7273,0.6112,2.6364,3.1818,"jump>=4, time < 0.4165"
+X,all,exploratory: pitch+time+duration,31,0.3871,0.2373,0.5618,0.6774,0.6421,3.6452,3.2581,
+X,lab_condenser,exploratory: pitch+time+duration,10,0.5,0.2366,0.7634,0.7,0.7835,3.3,3.6,"jump>=6, wrongness < -1.26"
+X,contact_piezo,exploratory: pitch+time+duration,10,0.3,0.1078,0.6032,0.6,0.5652,4.2,3.0,"jump>=6, wrongness < -1.26"
+X,phone,exploratory: pitch+time+duration,11,0.3636,0.1517,0.6462,0.7273,0.7332,3.4545,3.1818,"jump>=6, wrongness < -1.26"
+X,lab_condenser,"tail: UNtailed count (settings from A,B,C)",19,0.3158,0.1536,0.5399,0.7368,0.7107,3.1053,3.0526,"jump>=6, tail < 3"

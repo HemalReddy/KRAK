@@ -1,0 +1,33 @@
+# Dataset and anything that carries its labels
+krak_dataset/
+krak_dataset.zip
+*.wav
+# baseline/features.py recreates this from its seed
+baseline/split.csv
+
+# SUTT's file
+client.py
+
+# Models and caches
+*.joblib
+__pycache__/
+*.pyc
+.cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+env/
+
+# Secrets
+.env
+.env.*
+*token*
+*secret*
+*credential*
+*.key
+*.pem
+*api_key*
+*apikey*
+
+# Windows
+*.lnk

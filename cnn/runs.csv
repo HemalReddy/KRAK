@@ -1,0 +1,2 @@
+name,augment,slip,epochs,rate,seed,minutes,exact,within_one,log_loss,confidence_gap
+plain,False,0.0,12,0.003,0,10.9,0.7636,0.9677,0.6685,0.057

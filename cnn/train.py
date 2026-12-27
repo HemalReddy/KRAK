@@ -83,15 +83,21 @@ def targets(y, slip):
     return t
 
 
-def fit(model, specs, brand, y, rows, epochs, rate, use_augment=False, slip=0., weight=None, log=False):
-    """weight: how often each row is drawn, relative to the others."""
+def fit(model, specs, brand, y, rows, epochs, rate, use_augment=False, slip=0., weight=None, checkpoint=None):
+    """weight: how often each row is drawn, relative to the others. checkpoint: file to save to and resume from."""
     rng = np.random.default_rng(SEED)
     torch.manual_seed(SEED)
     steps = len(rows) // BATCH if len(rows) > BATCH else 1
     opt = torch.optim.AdamW(model.parameters(), lr=rate, weight_decay=.01)
     plan = torch.optim.lr_scheduler.OneCycleLR(opt, rate, total_steps=epochs * steps, pct_start=.2)
+    first = 0
+    if checkpoint and checkpoint.exists():
+        c = torch.load(checkpoint, weights_only=False)
+        model.load_state_dict(c["model"]), opt.load_state_dict(c["opt"]), plan.load_state_dict(c["plan"])
+        rng, first = c["rng"], c["epoch"]
+        torch.set_rng_state(c["torch_rng"])  # same random numbers as if it had never stopped
     model.train()
-    for e in range(epochs):
+    for e in range(first, epochs):
         order, total, t0 = rng.permutation(rows) if weight is None else rng.choice(rows, len(rows), p=weight / weight.sum()), 0, time.time()
         for s in range(steps):
             i = np.sort(order[s * BATCH:(s + 1) * BATCH])
@@ -106,8 +112,11 @@ def fit(model, specs, brand, y, rows, epochs, rate, use_augment=False, slip=0., 
             opt.step()
             plan.step()
             total += loss.item()
-        if log:
+        if checkpoint:
             print(f"epoch {e + 1}: loss {total / steps:.3f}, {time.time() - t0:.0f} s", flush=True)
+            part = checkpoint.with_suffix(".part")  # write aside first, so a crash can't spoil the last good save
+            torch.save(dict(model=model.state_dict(), opt=opt.state_dict(), plan=plan.state_dict(), rng=rng, epoch=e + 1, torch_rng=torch.get_rng_state()), part)
+            part.replace(checkpoint)
     return model
 
 
@@ -137,11 +146,12 @@ def main():
     clips, specs, brand, y = load()
     tr, va = (np.flatnonzero(clips.split == s) for s in ("train", "validation"))
     torch.manual_seed(SEED)
-    t0, model = time.time(), Listener()
-    fit(model, specs, brand, y, tr, a.epochs, a.rate, a.augment, a.slip, log=True)
+    t0, model, resume = time.time(), Listener(), CACHE / f"{a.name}.resume"
+    fit(model, specs, brand, y, tr, a.epochs, a.rate, a.augment, a.slip, checkpoint=resume)
     p = predict(model, specs, brand, va)
     torch.save(model.state_dict(), CACHE / f"{a.name}.pt")
     np.save(CACHE / f"{a.name}_val.npy", p)
+    resume.unlink()  # finished, so the partial save is no longer needed
     row = dict(vars(a), seed=SEED, minutes=round((time.time() - t0) / 60, 1), **{k: round(float(v), 4) for k, v in score(p, y[va]).items()})
     new = not (HERE / "runs.csv").exists()
     with open(HERE / "runs.csv", "a", newline="") as f:

@@ -1,6 +1,8 @@
 """Out-of-fold CNN probabilities for the Noise list, with true and with planted labels.
 
-    python noise/cnn_folds.py        writes noise/.cache/fold_*.npy; run again to carry on after a stop
+    python noise/cnn_folds.py 4 4 0      workers, threads each, seed; run again to carry on after a stop
+
+Writes noise/.cache/fold_*.npy. Version 2 used seed 0; version 3 averages several seeds.
 
 Same folds and same planted errors as fit_folds.py, so the CNN and the trees can be compared.
 All 20,000 A/B/C clips are used, the baseline's test clips included, because the list has to
@@ -31,8 +33,12 @@ def folds():
     return L, list(StratifiedKFold(5, shuffle=True, random_state=3).split(L, group))
 
 
-def fit(name, k, threads):
-    out = CACHE / f"fold_{name}_{k}.npy"
+def saved(name, k, seed):
+    return CACHE / (f"fold_{name}_{k}.npy" if seed == 0 else f"fold_{name}_{k}_seed{seed}.npy")
+
+
+def fit(name, k, threads, seed):
+    out = saved(name, k, seed)
     if out.exists():
         return
     torch.set_num_threads(threads)
@@ -41,20 +47,20 @@ def fit(name, k, threads):
     y = joblib.load(HERE / "fold_probs.joblib")["labels"][name]
     specs = np.load(CACHE / "specs.npy", mmap_mode="r")
     brand = np.stack([L.safe_brand == b for b in "ABC"], 1).astype("float32")
-    torch.manual_seed(T.SEED)
-    resume = CACHE / f"{name}_{k}.resume"
-    model = T.fit(T.Listener(), specs, brand, y, a, EPOCHS, RATE, True, SLIP, checkpoint=resume)
+    torch.manual_seed(seed)
+    resume = out.with_suffix(".resume")
+    model = T.fit(T.Listener(), specs, brand, y, a, EPOCHS, RATE, True, SLIP, checkpoint=resume, seed=seed)
     np.save(out, T.predict(model, specs, brand, t))
     resume.unlink()
-    print("done", name, k, flush=True)
+    print("done", name, k, "seed", seed, flush=True)
 
 
 if __name__ == "__main__":
-    workers, threads = int(sys.argv[1]), int(sys.argv[2])
+    workers, threads, seed = map(int, sys.argv[1:4])
     CACHE.mkdir(exist_ok=True)
     L, parts = folds()
     assert (L.recording_id.values == joblib.load(HERE / "fold_probs.joblib")["ids"]).all()
     if not (CACHE / "specs.npy").exists():
         print(D.make(L, CACHE / "part.npy"), flush=True)
         (CACHE / "part.npy").replace(CACHE / "specs.npy")
-    joblib.Parallel(workers)(joblib.delayed(fit)(n, k, threads) for n, k in JOBS)
+    joblib.Parallel(workers)(joblib.delayed(fit)(n, k, threads, seed) for n, k in JOBS)

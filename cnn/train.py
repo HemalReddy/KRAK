@@ -82,18 +82,22 @@ def align(x, shift):
     return out
 
 
-def augment(x, rng):
-    """Small changes that leave the count alone, so the network can't memorise exact pictures."""
-    loud = (x.mean((1, 2)) > .25).numpy()  # frames where something is happening
-    # Known bug: quiet frames sit near .8, so every frame passes and no clip is ever slid. Kept until
-    # a fix is tested on its own, because all results so far were made this way.
-    for k in range(len(x)):
-        t = np.flatnonzero(loud[k])
-        first, last = (t[0], t[-1]) if len(t) else (10, x.shape[3] - 11)
-        # Slide up to 64 ms, but never push a sound off either end.
-        s = int(rng.integers(-min(8, max(first - 2, 0)), min(8, max(x.shape[3] - 3 - last, 0)) + 1))
-        if s:
-            x[k] = torch.roll(x[k], s, 2)
+def slide(x, room, rng):
+    """Move each clip earlier or later, but only as far as its quiet edges allow (see data.quiet_edges)."""
+    steps = rng.integers(-room[:, 0], room[:, 1] + 1)
+    for k, d in enumerate(steps):
+        x[k] = torch.roll(x[k], int(d), 2)
+    return steps
+
+
+def augment(x, rng, room=None):
+    """Small changes that leave the count alone, so the network can't memorise exact pictures.
+
+    Leave room as None: sliding clips in time was tested with four seeds and didn't help (slide.csv).
+    The first versions meant to slide clips but never did, because of a bug.
+    """
+    if room is not None:
+        slide(x, room, rng)
     x *= torch.from_numpy(rng.uniform(.85, 1.15, (len(x), 1, 1, 1)).astype("float32"))
     return x + .15 * torch.randn_like(x)
 
@@ -108,10 +112,10 @@ def targets(y, slip):
     return t
 
 
-def fit(model, specs, brand, y, rows, epochs, rate, use_augment=False, slip=0., weight=None, checkpoint=None, shift=None):
-    """shift: bands to slide each clip by, see align(). weight: how often each row is drawn, relative to the others. checkpoint: file to save to and resume from."""
-    rng = np.random.default_rng(SEED)
-    torch.manual_seed(SEED)
+def fit(model, specs, brand, y, rows, epochs, rate, use_augment=False, slip=0., weight=None, checkpoint=None, shift=None, room=None, seed=SEED):
+    """shift: bands to slide each clip by, see align(). room: how far each clip may slide in time. weight: how often each row is drawn, relative to the others. checkpoint: file to save to and resume from."""
+    rng = np.random.default_rng(seed)
+    torch.manual_seed(seed)
     steps = len(rows) // BATCH if len(rows) > BATCH else 1
     opt = torch.optim.AdamW(model.parameters(), lr=rate, weight_decay=.01)
     plan = torch.optim.lr_scheduler.OneCycleLR(opt, rate, total_steps=epochs * steps, pct_start=.2)
@@ -128,7 +132,7 @@ def fit(model, specs, brand, y, rows, epochs, rate, use_augment=False, slip=0., 
             i = np.sort(order[s * BATCH:(s + 1) * BATCH])
             x = to_float(specs, i)
             if use_augment:
-                x = augment(x, rng)
+                x = augment(x, rng, None if room is None else room[i])
             if shift is not None:
                 x = align(x, shift[i])
             # Hide the brand now and then, so the network can also cope with an unknown one.

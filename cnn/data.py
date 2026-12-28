@@ -10,6 +10,7 @@ The 2,999 test clips are left out, so nothing in this folder can use them by acc
 import sys
 from pathlib import Path
 
+import joblib
 import numpy as np
 import pandas as pd
 import torch
@@ -61,6 +62,26 @@ def make(L, path):
         specs[i:i + 200] = to_bytes(p)
     specs.flush()
     return specs.shape
+
+
+def clicks(folder, rid, brand, mic):
+    """Frames of the first and last click, from the detector in explore/, which works on the sound itself."""
+    t = [c["time"] * FS / HOP for c in F.tf.measure(F.tf.read(folder, rid), brand, mic) if c["jump"] >= 6]
+    return (t[0], t[-1]) if t else (80, 80)
+
+
+def quiet_edges(L, specs, most=8):
+    """How many frames (8 ms each) every clip can slide earlier and later without losing a sound.
+
+    Both the picture and the click detector must agree that an edge is quiet, with 2 frames to spare.
+    """
+    heard = np.array(joblib.Parallel(4)(joblib.delayed(clicks)(*r) for r in L[["folder", "recording_id", "safe_brand", "mic"]].values))
+    room = np.zeros((len(L), 2), int)
+    for k in range(len(L)):
+        level = np.sort(specs[k, 0], 0)[-5:].mean(0)  # the loudest five bands of each frame
+        t = np.r_[np.flatnonzero(level > np.median(level) + 10), heard[k]]  # 10 = 2 dB above the clip's usual level
+        room[k] = t.min() - 2, specs.shape[3] - 3 - t.max()
+    return room.clip(0, most)
 
 
 def main():

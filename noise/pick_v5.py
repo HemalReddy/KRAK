@@ -1,6 +1,7 @@
 """Version 5 of the Noise list: trainee_03 only, from the improved CNN (more varied clips, firmware known).
 
-    python noise/pick_v5.py 0        seeds to average; writes noise/noise_v5.csv if it beats version 4
+    python noise/pick_v5.py 0        one set of CNNs; writes noise/noise_v5.csv if it beats version 4
+    python noise/pick_v5.py 0 1      two sets averaged; writes noise/noise_v6.csv if it beats version 5
 
 New here: technician labels count as clean. How sure the CNN should be is fitted on them alone, and
 the slip rate on the trainee alone. Forecast as in patterns.py, on the same planted errors as version 4.
@@ -59,7 +60,9 @@ def main():
     trees = judge_v4(d["probs"]["original"], d["probs"]["planted_like_real"][some])
     models = {"version 4": judge_v4(*cnn([0, 1])), "version 4's CNNs, new correction": judge(*cnn([0, 1]))}
     if seeds:
-        models["improved"] = judge(*cnn(seeds, "both"))
+        models["improved"] = judge(*cnn(seeds[:1], "both"))
+    if len(seeds) > 1:
+        models["improved, averaged"] = judge(*cnn(seeds, "both"))
     only = {m: (np.where(trainee, c, -1), np.where(trainee[some], q, -1)) for m, (c, q) in models.items()}
     bad, best = np.flatnonzero((z != y)[some]), {}
     for slips in (0, TECHNICIANS_SLIP, .003):
@@ -82,10 +85,11 @@ def main():
             print(f"  {m}: {np.percentile(v[:, k], [2.5, 50, 97.5]).round(3)} with {LENGTHS[k]} clips, gain over version 4 {np.percentile(v[:, k] - old, [2.5, 50, 97.5]).round(3)}")
             if slips == TECHNICIANS_SLIP:
                 best[m] = LENGTHS[k], np.median(v[:, k] - old)
-    if seeds and best["improved"][1] > 0:
-        flagged = L.iloc[np.argsort(-only["improved"][0])[:best["improved"][0]]]
+    *_, before, new = best  # the newest list against the one before it
+    if seeds and best[new][1] > (best[before][1] if len(seeds) > 1 else 0):
+        flagged = L.iloc[np.argsort(-only[new][0])[:best[new][0]]]
         assert flagged.index.is_unique and (flagged.technician == "trainee_03").all()
-        flagged.index.to_series().to_csv(N.HERE / "noise_v5.csv", index=False, header=["recording_id"])
+        flagged.index.to_series().to_csv(N.HERE / f"noise_v{4 + len(seeds)}.csv", index=False, header=["recording_id"])
         print(f"Wrote {len(flagged)} IDs; {flagged.index.isin(pd.read_csv(N.HERE / 'noise_v4.csv').recording_id).sum()} were also in version 4")
         print("By brand", flagged.safe_brand.value_counts().to_dict(), "by mic", flagged.mic.value_counts().to_dict())
 

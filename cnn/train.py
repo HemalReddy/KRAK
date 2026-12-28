@@ -32,7 +32,7 @@ def load():
 class Listener(nn.Module):
     """About 243,000 weights. Shapes are (channels, pitch bands, time frames)."""
 
-    def __init__(self, channels=2):
+    def __init__(self, channels=2, facts=3):
         super().__init__()
 
         def look(i, o, size, shrink):  # find small patterns
@@ -43,7 +43,7 @@ class Listener(nn.Module):
             *look(16, 32, 3, 1), nn.MaxPool2d((2, 2)),     # a click with its ring        -> 32, 24, 78
             *look(32, 48, 3, 1), nn.MaxPool2d((2, 1)))     # larger shapes                -> 48, 12, 78
         self.squeeze = nn.Conv2d(48, 96, (12, 1))           # all pitches of one moment        -> 96, 78
-        self.brand = nn.Linear(3, 96, bias=False)           # nudges each feature by brand; unknown brand = no nudge
+        self.brand = nn.Linear(facts, 96, bias=False)       # nudges each feature by brand (and firmware); unknown = no nudge
         self.listen = nn.Sequential(                        # compare each moment with those around it
             nn.BatchNorm1d(96), nn.ReLU(), nn.Conv1d(96, 96, 9, padding=4, bias=False), nn.BatchNorm1d(96), nn.ReLU(),
             nn.Conv1d(96, 96, 9, padding=8, dilation=2, bias=False), nn.BatchNorm1d(96), nn.ReLU())
@@ -90,7 +90,28 @@ def slide(x, room, rng):
     return steps
 
 
-def augment(x, rng, room=None):
+def mix(x, tails, rng):
+    """Add background noise from other clips to half of the clips, up to 1.5 times their own.
+
+    tails are pieces of sound without clicks (see change_test.py). Seven in a row, from clips with the
+    same mic, are joined to cover a whole clip. Loudness is in dB, so it is turned into power to add up.
+    """
+    for k in np.flatnonzero(rng.random(len(x)) < .5):
+        first, share = rng.integers(len(tails) - 7), rng.uniform(0, 1.5)
+        noise = torch.cat(list(tails[first:first + 7]), 2)[:, :, :x.shape[3]].float()
+        x[k] = torch.log10((10 ** (x[k] - QUIET) + share * 10 ** (noise - QUIET)) / (1 + share)) + QUIET
+
+
+def patch(x, rng, high=16, wide=24):
+    """Hide two small patches per clip. A click covers more bands than a patch, so part of it always shows."""
+    for clip in x:
+        for _ in range(2):
+            h, w = rng.integers(1, high + 1), rng.integers(1, wide + 1)
+            band, frame = rng.integers(x.shape[2] - h + 1), rng.integers(x.shape[3] - w + 1)
+            clip[:, band:band + h, frame:frame + w] = QUIET
+
+
+def augment(x, rng, room=None, tails=None):
     """Small changes that leave the count alone, so the network can't memorise exact pictures.
 
     Leave room as None: sliding clips in time was tested with four seeds and didn't help (slide.csv).
@@ -98,6 +119,9 @@ def augment(x, rng, room=None):
     """
     if room is not None:
         slide(x, room, rng)
+    if tails is not None:
+        mix(x, tails, rng)
+        patch(x, rng)
     x *= torch.from_numpy(rng.uniform(.85, 1.15, (len(x), 1, 1, 1)).astype("float32"))
     return x + .15 * torch.randn_like(x)
 
@@ -112,8 +136,8 @@ def targets(y, slip):
     return t
 
 
-def fit(model, specs, brand, y, rows, epochs, rate, use_augment=False, slip=0., weight=None, checkpoint=None, shift=None, room=None, seed=SEED):
-    """shift: bands to slide each clip by, see align(). room: how far each clip may slide in time. weight: how often each row is drawn, relative to the others. checkpoint: file to save to and resume from."""
+def fit(model, specs, brand, y, rows, epochs, rate, use_augment=False, slip=0., weight=None, checkpoint=None, shift=None, room=None, seed=SEED, tails=None):
+    """shift: bands to slide each clip by, see align(). room: how far each clip may slide in time. tails: click-free background to mix in. weight: how often each row is drawn, relative to the others. checkpoint: file to save to and resume from."""
     rng = np.random.default_rng(seed)
     torch.manual_seed(seed)
     steps = len(rows) // BATCH if len(rows) > BATCH else 1
@@ -132,11 +156,12 @@ def fit(model, specs, brand, y, rows, epochs, rate, use_augment=False, slip=0., 
             i = np.sort(order[s * BATCH:(s + 1) * BATCH])
             x = to_float(specs, i)
             if use_augment:
-                x = augment(x, rng, None if room is None else room[i])
+                x = augment(x, rng, None if room is None else room[i], tails)
             if shift is not None:
                 x = align(x, shift[i])
-            # Hide the brand now and then, so the network can also cope with an unknown one.
-            b = torch.from_numpy(brand[i] * (rng.random((len(i), 1)) > .15)).float()
+            # Hide the brand now and then, so the network can also cope with an unknown one. Same for the firmware, if given.
+            show = rng.random((len(i), 1 if brand.shape[1] == 3 else 2)) > .15
+            b = torch.from_numpy(brand[i] * show[:, [0, 0, 0, 1, 1][:brand.shape[1]]]).float()
             loss = nn.functional.cross_entropy(model(x, b), targets(torch.from_numpy(y[i]), slip))
             opt.zero_grad()
             loss.backward()

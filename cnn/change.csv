@@ -1,0 +1,41 @@
+change,clips,version,model,exact,within_one,log_loss,confidence_gap
+varied,all,current,seed 0,0.7721,0.9727,0.5816,0.0282
+varied,all,current,seed 1,0.7779,0.9687,0.5773,0.0285
+varied,all,current,seed 2,0.7752,0.9718,0.5761,0.0284
+varied,all,current,seed 3,0.7898,0.9709,0.579,0.0146
+varied,all,current,average,0.7911,0.9771,0.544,0.0354
+varied,all,varied,seed 0,0.7907,0.9744,0.5492,0.0431
+varied,all,varied,seed 1,0.7898,0.9727,0.5614,0.0335
+varied,all,varied,seed 2,0.8092,0.9731,0.5448,0.0578
+varied,all,varied,seed 3,0.8043,0.9758,0.5436,0.0487
+varied,all,varied,average,0.8021,0.9758,0.5351,0.057
+varied,phone,current,seed 0,0.6752,0.9422,0.8222,0.0511
+varied,phone,current,seed 1,0.6868,0.9397,0.7929,0.0466
+varied,phone,current,seed 2,0.6688,0.9435,0.8074,0.0612
+varied,phone,current,seed 3,0.7047,0.9435,0.808,0.0247
+varied,phone,current,average,0.6996,0.9525,0.7488,0.036
+varied,phone,varied,seed 0,0.6996,0.9499,0.744,0.0352
+varied,phone,varied,seed 1,0.7137,0.9499,0.7565,0.0407
+varied,phone,varied,seed 2,0.7253,0.9499,0.7359,0.0475
+varied,phone,varied,seed 3,0.7279,0.9512,0.7331,0.0565
+varied,phone,varied,average,0.7137,0.9551,0.7189,0.0572
+varied,A_phone,current,seed 0,0.556,0.8694,1.177,0.0963
+varied,A_phone,current,seed 1,0.5522,0.8694,1.1231,0.0919
+varied,A_phone,current,seed 2,0.5112,0.8881,1.1832,0.128
+varied,A_phone,current,seed 3,0.597,0.8731,1.1512,0.0588
+varied,A_phone,current,average,0.5858,0.8955,1.0545,0.0622
+varied,A_phone,varied,seed 0,0.5896,0.8918,1.0451,0.021
+varied,A_phone,varied,seed 1,0.5896,0.8993,1.0683,0.0382
+varied,A_phone,varied,seed 2,0.6082,0.9067,1.0346,0.0671
+varied,A_phone,varied,seed 3,0.6119,0.8881,1.0409,0.0824
+varied,A_phone,varied,average,0.5896,0.9067,1.0057,0.057
+varied,with_trainee,current,seed 0,0.7729,0.972,0.5978,0.0177
+varied,with_trainee,current,seed 1,0.7769,0.9697,0.5937,0.0181
+varied,with_trainee,current,seed 2,0.7729,0.9717,0.5895,0.0232
+varied,with_trainee,current,seed 3,0.7873,0.974,0.5947,0.0035
+varied,with_trainee,current,average,0.7889,0.9767,0.5594,0.0279
+varied,with_trainee,varied,seed 0,0.7849,0.975,0.5677,0.0358
+varied,with_trainee,varied,seed 1,0.7886,0.974,0.5757,0.0298
+varied,with_trainee,varied,seed 2,0.8019,0.974,0.5618,0.0466
+varied,with_trainee,varied,seed 3,0.7969,0.9763,0.5603,0.0369
+varied,with_trainee,varied,average,0.7983,0.9767,0.5518,0.0476

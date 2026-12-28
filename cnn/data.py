@@ -44,24 +44,33 @@ def pictures(waves, bank):
     return torch.stack(out, 1)
 
 
-def main():
-    L = F.load_labels()
-    split = pd.read_csv(BASE / "split.csv").set_index("recording_id").split
-    L["split"] = L.recording_id.map(split).fillna("X")
-    L = L[L.split != "test"].reset_index(drop=True)
-    CACHE.mkdir(exist_ok=True)
+def to_bytes(p):
+    """-10 to 41 dB stored as 0 to 255: fine enough, and small enough to keep in memory."""
+    return ((p + 10) * 5).clamp(0, 255).round().byte().numpy()
+
+
+def make(L, path):
+    """Write one uint8 picture per row of L to path."""
     bank, specs = filters(), None
     for i in range(0, len(L), 200):
         rows = L.iloc[i:i + 200]
         waves = torch.tensor(np.stack([F.tf.read(f, r) for f, r in zip(rows.folder, rows.recording_id)]), dtype=torch.float32)
         p = pictures(waves, bank)
         if specs is None:
-            specs = np.lib.format.open_memmap(CACHE / "specs.npy", "w+", np.uint8, (len(L), *p.shape[1:]))
-        # -10 to 41 dB stored as 0 to 255: fine enough, and small enough to keep in memory
-        specs[i:i + 200] = ((p + 10) * 5).clamp(0, 255).round().byte().numpy()
+            specs = np.lib.format.open_memmap(path, "w+", np.uint8, (len(L), *p.shape[1:]))
+        specs[i:i + 200] = to_bytes(p)
     specs.flush()
+    return specs.shape
+
+
+def main():
+    L = F.load_labels()
+    split = pd.read_csv(BASE / "split.csv").set_index("recording_id").split
+    L["split"] = L.recording_id.map(split).fillna("X")
+    L = L[L.split != "test"].reset_index(drop=True)
+    CACHE.mkdir(exist_ok=True)
+    print(make(L, CACHE / "specs.npy"), L.split.value_counts().to_dict())
     L.to_csv(CACHE / "clips.csv", index=False)
-    print(specs.shape, L.split.value_counts().to_dict())
 
 
 if __name__ == "__main__":

@@ -3,7 +3,8 @@
     python cnn/align_test.py 4 4       workers, threads each; run again to carry on after a stop
 
 Hides one brand at a time, trains on the other two, then fine-tunes on 60 clips of the hidden
-brand, picked five ways. "plain" is yesterday's CNN, "aligned" the same recipe with train.align().
+brand, picked five ways. "plain" is the first CNN, "aligned" the same recipe with train.align(),
+"both" adds the two changes from change_test.py (only align_average.py runs that one).
 The hidden brand's ring pitch is measured on its 60 clips only, as it would be for X.
 Writes align.csv (one row per brand and pick) and probabilities to .cache/align/.
 """
@@ -15,6 +16,7 @@ import pandas as pd
 import torch
 from sklearn.model_selection import StratifiedKFold
 
+import change_test as C
 import evaluate as E
 import train as T
 
@@ -31,6 +33,13 @@ def shifts(specs, B, groups):
     return shift
 
 
+def recipe(version, clips, specs, brand, known):
+    """What the CNN is told about each clip, and the extra training options."""
+    if version != "both":
+        return brand, OPTIONS
+    return C.with_firmware(clips, brand), dict(OPTIONS, tails=C.tails(clips, specs, known))
+
+
 def tag(seed):
     return f"_seed{seed}" if seed else ""
 
@@ -44,9 +53,10 @@ def base(version, hidden, threads, seed=0):
     clips, specs, brand, y = T.load()
     B, tr = clips.safe_brand.values, np.flatnonzero(clips.split == "train")
     rows = tr[B[tr] != hidden]
-    shift = shifts(specs, B, {b: rows[B[rows] == b] for b in np.unique(B[rows])}) if version == "aligned" else None
+    shift = shifts(specs, B, {b: rows[B[rows] == b] for b in np.unique(B[rows])}) if version != "plain" else None
+    brand, options = recipe(version, clips, specs, brand, rows)
     torch.manual_seed(seed)
-    model = T.fit(T.Listener(4 if version == "aligned" else 2), specs, brand, y, rows, EPOCHS, RATE, **OPTIONS,
+    model = T.fit(T.Listener(2 if version == "plain" else 4, brand.shape[1]), specs, brand, y, rows, EPOCHS, RATE, **options,
                   checkpoint=out.with_suffix(".resume"), shift=shift, seed=seed)
     torch.save(model.state_dict(), out)
     out.with_suffix(".resume").unlink()
@@ -62,10 +72,11 @@ def tune(version, hidden, few, test, name, threads, seed=0):
         B, tr = clips.safe_brand.values, np.flatnonzero(clips.split == "train")
         known = tr[B[tr] != hidden]
         brand = np.where((B == hidden)[:, None], np.zeros_like(brand), brand)
+        brand, options = recipe(version, clips, specs, brand, known)
         shift = None
-        if version == "aligned":
+        if version != "plain":
             shift = shifts(specs, B, {**{b: known[B[known] == b] for b in np.unique(B[known])}, hidden: few})
-        model = E.fine_tune(torch.load(OUT / f"{version}_{hidden}{tag(seed)}.pt"), few, known, (specs, brand, y), dict(OPTIONS, shift=shift, seed=seed))
+        model = E.fine_tune(torch.load(OUT / f"{version}_{hidden}{tag(seed)}.pt"), few, known, (specs, brand, y), dict(options, shift=shift, seed=seed))
         np.save(out, T.predict(model, specs, brand, test, shift))
     return np.load(out)
 

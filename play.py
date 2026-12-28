@@ -39,8 +39,8 @@ class Ears:
         self.models = [T.Listener(facts=5) for _ in range(4)]
         for s, m in enumerate(self.models):
             m.load_state_dict(torch.load(T.CACHE / f"change/both_{s}.pt"))
-        x = torch.load(T.CACHE / "x_average.pt")  # these line up ring pitches, which suits X
-        self.x_models, self.x_shift, self.x_channel = [T.Listener(4) for _ in x["models"]], np.array([x["shift"]]), x["channel"].numpy()
+        x = torch.load(T.CACHE / "x_both.pt")  # these line up ring pitches, which suits X
+        self.x_models, self.x_shift, self.x_channel = [T.Listener(4, 5) for _ in x["models"]], np.array([x["shift"]]), x["channel"].numpy()
         for m, state in zip(self.x_models, x["models"]):
             m.load_state_dict(state)
         self.bank = D.filters()
@@ -55,7 +55,7 @@ class Ears:
         facts, one = np.array([facts], "float32"), np.arange(1)
         if facts[0, :3].any():
             return np.mean([T.predict(m, x, facts, one)[0] for m in self.models], 0)
-        return np.mean([T.predict(m, x, facts[:, :3], one, self.x_shift)[0] for m in self.x_models], 0)
+        return np.mean([T.predict(m, x, facts, one, self.x_shift)[0] for m in self.x_models], 0)
 
 
 class Log:

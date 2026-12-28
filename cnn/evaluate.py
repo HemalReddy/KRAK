@@ -25,7 +25,7 @@ FEW, REPLAY, TUNE_EPOCHS, TUNE_RATE = 60, 1920, 5, 5e-4
 def fine_tune(state, few, known, data, options):
     """Half of each batch is the few new clips, half is familiar ones so old skills aren't forgotten."""
     specs, brand, y = data
-    model = T.Listener(state["see.0.weight"].shape[1])
+    model = T.Listener(state["see.0.weight"].shape[1], state["brand.weight"].shape[1])
     model.load_state_dict(state)
     old = np.random.default_rng(T.SEED).choice(known, REPLAY, replace=False)
     rows = np.r_[few, old]

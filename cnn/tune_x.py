@@ -1,10 +1,10 @@
 """Teach the CNN brand X from its 60 clips, and save what play.py needs.
 
-    python cnn/tune_x.py       writes .cache/x_average.pt, and .cache/x60.pt for average_test.py
+    python cnn/tune_x.py       writes .cache/x_both.pt, and .cache/x60.pt for average_test.py
 
-x_average.pt, three seeds with ring pitches lined up, plays X; x60.pt was the first version. All 60 clips are used,
+x_both.pt, three seeds with ring pitches lined up, varied clips and the firmware, plays X; x60.pt was the first version. All 60 clips are used,
 so nothing is left to score them on: the fair X scores are the 5-fold ones in align_average.csv.
-Run align_average.py and "align_safes.py average" first.
+Run align_average.py and "align_safes.py both" first.
 """
 import numpy as np
 import torch
@@ -23,10 +23,11 @@ if __name__ == "__main__":
         model = E.fine_tune(torch.load(T.CACHE / "slip.pt"), few, known, (specs, brand, y), A.OPTIONS)
         torch.save(model.state_dict(), T.CACHE / "x60.pt")
     shift = A.shifts(specs, B, {**{b: known[B[known] == b] for b in "ABC"}, "X": few})
-    models = [E.fine_tune(torch.load(A.OUT / f"aligned_X{A.tag(s)}.pt"), few, known, (specs, brand, y), dict(A.OPTIONS, shift=shift, seed=s)).state_dict()
+    brand, options = A.recipe("both", clips, specs, brand, known)
+    models = [E.fine_tune(torch.load(A.OUT / f"both_X{A.tag(s)}.pt"), few, known, (specs, brand, y), dict(options, shift=shift, seed=s)).state_dict()
               for s in range(3)]
     # How often this version hears each count as another, for a brand learnt from 60 clips.
-    play_safes.simulate.HERE = A.OUT / "average"
+    play_safes.simulate.HERE = A.OUT / "both"
     channel = play_safes.simulate.load()["X", "channel"]
-    torch.save(dict(models=models, shift=int(shift[few[0]]), channel=torch.tensor(channel)), T.CACHE / "x_average.pt")
+    torch.save(dict(models=models, shift=int(shift[few[0]]), channel=torch.tensor(channel)), T.CACHE / "x_both.pt")
     print("X is slid by", shift[few[0]], "bands")

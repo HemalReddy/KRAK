@@ -1,10 +1,12 @@
-"""Play pretend new-brand safes with the plain CNN, the aligned one, and three aligned ones averaged.
+"""Play pretend new-brand safes with the plain CNN, the aligned one, three aligned ones averaged,
+and three with the changes from change_test.py as well.
 
     python cnn/align_safes.py plain
     python cnn/align_safes.py aligned
     python cnn/align_safes.py average
+    python cnn/align_safes.py both
 
-Run align_test.py first, and align_average.py for "average". Uses the search settings chosen
+Run align_test.py first, and align_average.py for "average" and "both". Uses the search settings chosen
 earlier for new brands. All five picks of 60 clips are pooled.
 """
 import sys
@@ -25,8 +27,9 @@ play_safes.simulate.HERE = A.OUT / VERSION
 
 def answers(name):
     """Saved probabilities of this version for one hidden brand and pick."""
-    if VERSION == "average":
-        return np.mean([np.load(A.OUT / f"aligned_{name}{A.tag(s)}.npy") for s in range(3)], 0)
+    if VERSION in ("average", "both"):
+        recipe = "both" if VERSION == "both" else "aligned"
+        return np.mean([np.load(A.OUT / f"{recipe}_{name}{A.tag(s)}.npy") for s in range(3)], 0)
     return np.load(A.OUT / f"{VERSION}_{name}.npy")
 
 

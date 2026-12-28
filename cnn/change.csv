@@ -39,3 +39,43 @@ varied,with_trainee,varied,seed 1,0.7886,0.974,0.5757,0.0298
 varied,with_trainee,varied,seed 2,0.8019,0.974,0.5618,0.0466
 varied,with_trainee,varied,seed 3,0.7969,0.9763,0.5603,0.0369
 varied,with_trainee,varied,average,0.7983,0.9767,0.5518,0.0476
+firmware,all,current,seed 0,0.7721,0.9727,0.5816,0.0282
+firmware,all,current,seed 1,0.7779,0.9687,0.5773,0.0285
+firmware,all,current,seed 2,0.7752,0.9718,0.5761,0.0284
+firmware,all,current,seed 3,0.7898,0.9709,0.579,0.0146
+firmware,all,current,average,0.7911,0.9771,0.544,0.0354
+firmware,all,firmware,seed 0,0.7827,0.9762,0.5505,0.025
+firmware,all,firmware,seed 1,0.7832,0.9749,0.5586,0.0204
+firmware,all,firmware,seed 2,0.7867,0.9749,0.5523,0.0325
+firmware,all,firmware,seed 3,0.781,0.9736,0.5648,0.0277
+firmware,all,firmware,average,0.7955,0.9797,0.5285,0.0342
+firmware,phone,current,seed 0,0.6752,0.9422,0.8222,0.0511
+firmware,phone,current,seed 1,0.6868,0.9397,0.7929,0.0466
+firmware,phone,current,seed 2,0.6688,0.9435,0.8074,0.0612
+firmware,phone,current,seed 3,0.7047,0.9435,0.808,0.0247
+firmware,phone,current,average,0.6996,0.9525,0.7488,0.036
+firmware,phone,firmware,seed 0,0.6932,0.9564,0.7574,0.046
+firmware,phone,firmware,seed 1,0.6919,0.9487,0.7664,0.0422
+firmware,phone,firmware,seed 2,0.6932,0.9499,0.7717,0.0499
+firmware,phone,firmware,seed 3,0.6893,0.9474,0.7924,0.0332
+firmware,phone,firmware,average,0.6996,0.9576,0.7249,0.0378
+firmware,A_phone,current,seed 0,0.556,0.8694,1.177,0.0963
+firmware,A_phone,current,seed 1,0.5522,0.8694,1.1231,0.0919
+firmware,A_phone,current,seed 2,0.5112,0.8881,1.1832,0.128
+firmware,A_phone,current,seed 3,0.597,0.8731,1.1512,0.0588
+firmware,A_phone,current,average,0.5858,0.8955,1.0545,0.0622
+firmware,A_phone,firmware,seed 0,0.5522,0.9067,1.0978,0.0882
+firmware,A_phone,firmware,seed 1,0.5672,0.8769,1.1042,0.0868
+firmware,A_phone,firmware,seed 2,0.5672,0.8881,1.1266,0.1037
+firmware,A_phone,firmware,seed 3,0.5448,0.8657,1.2066,0.075
+firmware,A_phone,firmware,average,0.5858,0.8993,1.0432,0.0544
+firmware,with_trainee,current,seed 0,0.7729,0.972,0.5978,0.0177
+firmware,with_trainee,current,seed 1,0.7769,0.9697,0.5937,0.0181
+firmware,with_trainee,current,seed 2,0.7729,0.9717,0.5895,0.0232
+firmware,with_trainee,current,seed 3,0.7873,0.974,0.5947,0.0035
+firmware,with_trainee,current,average,0.7889,0.9767,0.5594,0.0279
+firmware,with_trainee,firmware,seed 0,0.7789,0.976,0.5719,0.0169
+firmware,with_trainee,firmware,seed 1,0.7776,0.9757,0.5785,0.0161
+firmware,with_trainee,firmware,seed 2,0.7803,0.974,0.5733,0.0239
+firmware,with_trainee,firmware,seed 3,0.7779,0.9747,0.5804,0.0187
+firmware,with_trainee,firmware,average,0.7899,0.9807,0.5475,0.0263

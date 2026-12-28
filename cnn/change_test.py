@@ -1,7 +1,8 @@
-"""Try one change to the CNN at a time, with four seeds, against the four of the current recipe.
+"""Try changes to the CNN, one at a time and then together, with four seeds against the four of the current recipe.
 
     python cnn/change_test.py varied 4 4         workers, threads each; run again to carry on after a stop
     python cnn/change_test.py firmware 4 4
+    python cnn/change_test.py both 4 4
 
   varied     mix in background from other clips and hide small patches
   firmware   tell the CNN which firmware the safe runs (hidden now and then, like the brand)
@@ -44,11 +45,11 @@ def fit(name, seed, threads):
     if not out.exists():
         torch.set_num_threads(threads)
         clips, specs, brand, y = T.load()
-        if name == "firmware":
+        if name != "varied":
             brand = with_firmware(clips, brand)
         torch.manual_seed(seed)
         model = T.fit(T.Listener(facts=brand.shape[1]), specs, brand, y, np.flatnonzero(clips.split == "train"), 12, 3e-3, True, .03,
-                      checkpoint=out.with_suffix(".resume"), seed=seed, tails=tails(clips, specs) if name == "varied" else None)
+                      checkpoint=out.with_suffix(".resume"), seed=seed, tails=tails(clips, specs) if name != "firmware" else None)
         np.save(out.with_suffix(".npy"), T.predict(model, specs, brand, np.flatnonzero(clips.split == "validation")))
         torch.save(model.state_dict(), out)
         out.with_suffix(".resume").unlink()
@@ -75,7 +76,7 @@ def main():
         draws = rng.integers(0, len(n), (2000, len(n)))
         for what, d in (("exact", exact), ("log loss", loss)):
             print(f"{group}: averages, {name} minus current, {what} {d.mean():+.4f}, 95% range {np.percentile(d[draws].mean(1), [2.5, 97.5]).round(4)}")
-    res, path = pd.DataFrame(rows).round(4), T.HERE / "change.csv"
+    res, path = pd.DataFrame(rows).astype({"log_loss": float}).round(4), T.HERE / "change.csv"
     if path.exists():
         res = pd.concat([pd.read_csv(path).query("change != @name"), res])
     res.to_csv(path, index=False)

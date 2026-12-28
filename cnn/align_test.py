@@ -31,9 +31,13 @@ def shifts(specs, B, groups):
     return shift
 
 
-def base(version, hidden, threads):
+def tag(seed):
+    return f"_seed{seed}" if seed else ""
+
+
+def base(version, hidden, threads, seed=0):
     """Train without one brand (or on all three, for X)."""
-    out = OUT / f"{version}_{hidden}.pt"
+    out = OUT / f"{version}_{hidden}{tag(seed)}.pt"
     if out.exists():
         return
     torch.set_num_threads(threads)
@@ -41,17 +45,17 @@ def base(version, hidden, threads):
     B, tr = clips.safe_brand.values, np.flatnonzero(clips.split == "train")
     rows = tr[B[tr] != hidden]
     shift = shifts(specs, B, {b: rows[B[rows] == b] for b in np.unique(B[rows])}) if version == "aligned" else None
-    torch.manual_seed(T.SEED)
+    torch.manual_seed(seed)
     model = T.fit(T.Listener(4 if version == "aligned" else 2), specs, brand, y, rows, EPOCHS, RATE, **OPTIONS,
-                  checkpoint=out.with_suffix(".resume"), shift=shift)
+                  checkpoint=out.with_suffix(".resume"), shift=shift, seed=seed)
     torch.save(model.state_dict(), out)
     out.with_suffix(".resume").unlink()
-    print("trained", version, "without", hidden, flush=True)
+    print("trained", version, "without", hidden, "seed", seed, flush=True)
 
 
-def tune(version, hidden, few, test, name, threads):
+def tune(version, hidden, few, test, name, threads, seed=0):
     """Fine-tune on a few clips of the hidden brand, then predict the test clips."""
-    out = OUT / f"{version}_{hidden}_{name}.npy"
+    out = OUT / f"{version}_{hidden}_{name}{tag(seed)}.npy"
     if not out.exists():
         torch.set_num_threads(threads)
         clips, specs, brand, y = T.load()
@@ -61,9 +65,22 @@ def tune(version, hidden, few, test, name, threads):
         shift = None
         if version == "aligned":
             shift = shifts(specs, B, {**{b: known[B[known] == b] for b in np.unique(B[known])}, hidden: few})
-        model = E.fine_tune(torch.load(OUT / f"{version}_{hidden}.pt"), few, known, (specs, brand, y), dict(OPTIONS, shift=shift))
+        model = E.fine_tune(torch.load(OUT / f"{version}_{hidden}{tag(seed)}.pt"), few, known, (specs, brand, y), dict(OPTIONS, shift=shift, seed=seed))
         np.save(out, T.predict(model, specs, brand, test, shift))
     return np.load(out)
+
+
+def tests(B, y, tr, va, xi):
+    """(hidden brand, clips to learn from, clips to judge on, name) for every pick, and X five-fold."""
+    jobs = []
+    for b in "ABC":
+        for pick in range(PICKS):  # pick 0 is the 60 clips used yesterday
+            few = np.random.default_rng(pick).choice(tr[B[tr] == b], E.FEW, replace=False)
+            jobs.append((b, few, va[B[va] == b], f"pick{pick}"))
+    for shuffle in range(SHUFFLES):
+        for k, (a, t) in enumerate(StratifiedKFold(5, shuffle=True, random_state=shuffle).split(xi, y[xi])):
+            jobs.append(("X", xi[a], xi[t], f"shuffle{shuffle}_{k}"))
+    return jobs
 
 
 def main():
@@ -74,14 +91,7 @@ def main():
     clips, _, _, y = T.load()
     B = clips.safe_brand.values
     tr, va, xi = (np.flatnonzero(clips.split == s) for s in ("train", "validation", "X"))
-    jobs = []
-    for b in "ABC":
-        for pick in range(PICKS):  # pick 0 is the 60 clips used yesterday
-            few = np.random.default_rng(pick).choice(tr[B[tr] == b], E.FEW, replace=False)
-            jobs += [(v, b, few, va[B[va] == b], f"pick{pick}") for v in ("plain", "aligned")]
-    for seed in range(SHUFFLES):
-        for k, (a, t) in enumerate(StratifiedKFold(5, shuffle=True, random_state=seed).split(xi, y[xi])):
-            jobs.append(("aligned", "X", xi[a], xi[t], f"shuffle{seed}_{k}"))
+    jobs = [(v, *j) for j in tests(B, y, tr, va, xi) for v in (("aligned",) if j[0] == "X" else ("plain", "aligned"))]
     got = pool(joblib.delayed(tune)(*j, threads) for j in jobs)
     rows = [dict(version=j[0], brand=j[1], pick=j[4], **T.score(p, y[j[3]])) for j, p in zip(jobs, got) if j[1] != "X"]
     for seed in range(SHUFFLES):  # score the five parts of each shuffle together: 60 clips

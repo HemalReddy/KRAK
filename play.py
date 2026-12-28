@@ -35,13 +35,14 @@ CAVEAT = "Practice X safes use clips the CNN has already learned, so an official
 
 class Ears:
     def __init__(self):
-        self.models = []  # A, B and C are heard by four CNNs, and their answers averaged
-        for name in ("slip", "slide/still_1", "slide/still_2", "slide/still_3"):
-            self.models.append(T.Listener())
-            self.models[-1].load_state_dict(torch.load(T.CACHE / f"{name}.pt"))
-        x = torch.load(T.CACHE / "x_aligned.pt")  # lines up ring pitches, which suits X
-        self.x_model, self.x_shift, self.x_channel = T.Listener(4), np.array([x["shift"]]), x["channel"].numpy()
-        self.x_model.load_state_dict(x["model"])
+        # Several CNNs hear every clip, and their answers are averaged: four for A, B and C, three for X.
+        self.models = [T.Listener() for _ in range(4)]
+        for m, name in zip(self.models, ("slip", "slide/still_1", "slide/still_2", "slide/still_3")):
+            m.load_state_dict(torch.load(T.CACHE / f"{name}.pt"))
+        x = torch.load(T.CACHE / "x_average.pt")  # these line up ring pitches, which suits X
+        self.x_models, self.x_shift, self.x_channel = [T.Listener(4) for _ in x["models"]], np.array([x["shift"]]), x["channel"].numpy()
+        for m, state in zip(self.x_models, x["models"]):
+            m.load_state_dict(state)
         self.bank = D.filters()
 
     def hear(self, wav, brand):
@@ -53,7 +54,7 @@ class Ears:
         known, one = np.array([[brand == b for b in "ABC"]], "float32"), np.arange(1)
         if known.any():
             return np.mean([T.predict(m, x, known, one)[0] for m in self.models], 0)
-        return T.predict(self.x_model, x, known, one, self.x_shift)[0]
+        return np.mean([T.predict(m, x, known, one, self.x_shift)[0] for m in self.x_models], 0)
 
 
 class Log:

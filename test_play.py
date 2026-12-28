@@ -64,7 +64,7 @@ class Portal(KrakClient):
 if __name__ == "__main__":
     ears = play.Ears()
     used = {}  # which CNN hears which brand
-    for name, model in [("X", ears.x_model), *enumerate(ears.models)]:
+    for name, model in [*enumerate(ears.models), *((f"X{k}", m) for k, m in enumerate(ears.x_models))]:
         model.register_forward_hook(lambda *_, n=name: used.setdefault(hearing, set()).add(n))
     hear = ears.hear
 
@@ -93,5 +93,5 @@ if __name__ == "__main__":
         assert np.diff(portal.times).min() >= 1 / 8
         for (i, code), wav in portal.sent.items():
             assert (folder / f"run1/safe{i + 1}_{code}.wav").read_bytes() == wav
-        assert used == {"A": {0, 1, 2, 3}, "B": {0, 1, 2, 3}, "C": {0, 1, 2, 3}, "X": {"X"}}
+        assert used == {"A": {0, 1, 2, 3}, "B": {0, 1, 2, 3}, "C": {0, 1, 2, 3}, "X": {"X0", "X1", "X2"}}
     print("All checks passed.")

@@ -36,6 +36,9 @@ class Ears:
     def __init__(self):
         self.model = T.Listener()
         self.model.load_state_dict(torch.load(T.CACHE / "x60.pt"))
+        x = torch.load(T.CACHE / "x_aligned.pt")  # lines up ring pitches: better on X, untested on known brands
+        self.x_model, self.x_shift, self.x_channel = T.Listener(4), np.array([x["shift"]]), x["channel"].numpy()
+        self.x_model.load_state_dict(x["model"])
         self.bank = D.filters()
 
     def hear(self, wav, brand):
@@ -44,8 +47,10 @@ class Ears:
         if rate != D.FS or a.shape != (20000,) or a.dtype != np.int16:
             raise SystemExit(f"Unexpected recording: {rate} Hz, {a.shape}, {a.dtype}. The CNN needs 1.25 s at 16 kHz.")
         x = D.to_bytes(D.pictures(torch.tensor(a[None] / 32768, dtype=torch.float32), self.bank))
-        known = np.array([[brand == b for b in "ABC"]], "float32")  # X is all zeros
-        return T.predict(self.model, x, known, np.arange(1))[0]
+        known, one = np.array([[brand == b for b in "ABC"]], "float32"), np.arange(1)
+        if known.any():
+            return T.predict(self.model, x, known, one)[0]
+        return T.predict(self.x_model, x, known, one, self.x_shift)[0]
 
 
 class Log:
@@ -96,7 +101,7 @@ def play_safe(run, safe, ears, log, sim):
             return code
         if search is None:
             b = brand if brand in FLOOR else "X"
-            search = Search(sim["prior"][b], sim[b, "channel"], FLOOR[b])
+            search = Search(sim["prior"][b], ears.x_channel if b == "X" else sim[b, "channel"], FLOOR[b])
         search.update(code, p)
         print(f"\rSafe {n} ({brand}): {search.used} guesses, likeliest code {search.codes.max():.0%} sure   ", end="", flush=True)
     return None

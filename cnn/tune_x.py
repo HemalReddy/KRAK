@@ -1,8 +1,8 @@
 """Teach the CNN brand X from its 60 clips, and save what play.py needs.
 
-    python cnn/tune_x.py       writes .cache/x60.pt and .cache/x_aligned.pt
+    python cnn/tune_x.py       writes .cache/x_aligned.pt, and .cache/x60.pt for average_test.py
 
-x60.pt plays A, B and C; x_aligned.pt, with ring pitches lined up, plays X. All 60 clips are used,
+x_aligned.pt, with ring pitches lined up, plays X; x60.pt was the first version. All 60 clips are used,
 so nothing is left to score them on: the fair X scores are the 5-fold ones in align.csv.
 Run align_test.py and align_safes.py first.
 """

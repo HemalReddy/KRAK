@@ -25,8 +25,9 @@ import data as D  # noqa: E402
 import play_safes  # noqa: E402
 import train as T  # noqa: E402
 from client import DEFAULT_URL, KrakClient, KrakError, ask_token  # noqa: E402
-from search import DIGITS, MAX_GUESSES, Search, shared_digits  # noqa: E402
+from search import MAX_GUESSES, Search, shared_digits  # noqa: E402
 
+play_safes.simulate.HERE = T.CACHE / "average"  # how the averaged CNNs mishear, from average_test.py
 GAP = .14  # seconds to wait before each guess; the portal allows 8 a second
 FLOOR = {"A": .01, "B": .01, "C": .01, "X": .03}  # chosen in the simulator, on tuning clips
 CAVEAT = "Practice X safes use clips the CNN has already learned, so an official run will be harder."
@@ -34,9 +35,11 @@ CAVEAT = "Practice X safes use clips the CNN has already learned, so an official
 
 class Ears:
     def __init__(self):
-        self.model = T.Listener()
-        self.model.load_state_dict(torch.load(T.CACHE / "x60.pt"))
-        x = torch.load(T.CACHE / "x_aligned.pt")  # lines up ring pitches: better on X, untested on known brands
+        self.models = []  # A, B and C are heard by four CNNs, and their answers averaged
+        for name in ("slip", "slide/still_1", "slide/still_2", "slide/still_3"):
+            self.models.append(T.Listener())
+            self.models[-1].load_state_dict(torch.load(T.CACHE / f"{name}.pt"))
+        x = torch.load(T.CACHE / "x_aligned.pt")  # lines up ring pitches, which suits X
         self.x_model, self.x_shift, self.x_channel = T.Listener(4), np.array([x["shift"]]), x["channel"].numpy()
         self.x_model.load_state_dict(x["model"])
         self.bank = D.filters()
@@ -49,7 +52,7 @@ class Ears:
         x = D.to_bytes(D.pictures(torch.tensor(a[None] / 32768, dtype=torch.float32), self.bank))
         known, one = np.array([[brand == b for b in "ABC"]], "float32"), np.arange(1)
         if known.any():
-            return T.predict(self.model, x, known, one)[0]
+            return np.mean([T.predict(m, x, known, one)[0] for m in self.models], 0)
         return T.predict(self.x_model, x, known, one, self.x_shift)[0]
 
 
@@ -101,7 +104,7 @@ def play_safe(run, safe, ears, log, sim):
             return code
         if search is None:
             b = brand if brand in FLOOR else "X"
-            search = Search(sim["prior"][b], ears.x_channel if b == "X" else sim[b, "channel"], FLOOR[b])
+            search = Search(sim["prior"][b], ears.x_channel if b == "X" else sim[f"average:{b}", "channel"], FLOOR[b])
         search.update(code, p)
         print(f"\rSafe {n} ({brand}): {search.used} guesses, likeliest code {search.codes.max():.0%} sure   ", end="", flush=True)
     return None

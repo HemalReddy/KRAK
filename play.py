@@ -6,8 +6,8 @@ Carries on with your open practice run, or starts one. Stop it whenever you like
 again: the portal remembers every guess and resends old recordings for free. This version
 has no way to play an official run. Every guess and its recording are saved in play_logs/.
 
-Practice reuses training clips, and the CNN trained on many of them, so expect a practice
-score to look better than an official one.
+Practice X safes replay the 60 example clips, which the CNN learned X from. So an official X
+safe will be harder than a practice one. In run 72, no A, B or C clip was a copy of a training clip.
 """
 import io
 import json
@@ -29,7 +29,7 @@ from search import DIGITS, MAX_GUESSES, Search, shared_digits  # noqa: E402
 
 GAP = .14  # seconds to wait before each guess; the portal allows 8 a second
 FLOOR = {"A": .01, "B": .01, "C": .01, "X": .03}  # chosen in the simulator, on tuning clips
-CAVEAT = "Practice reuses training clips, so this looks better than an official run would."
+CAVEAT = "Practice X safes use clips the CNN has already learned, so an official run will be harder."
 
 
 class Ears:
@@ -92,6 +92,7 @@ def play_safe(run, safe, ears, log, sim):
         p = ears.hear(r.wav, brand)
         log.add(safe=n, code=code, used=r.attempts_used, opened=r.opened, info=r.clip_info, p=np.round(p, 5).tolist())
         if r.opened:
+            print(f"\nSafe {n}: opened on guess {r.attempts_used}", end="")
             return code
         if search is None:
             b = brand if brand in FLOOR else "X"
@@ -119,7 +120,7 @@ def play(client, ears, folder):
             continue
         exact, near, clips = accuracy(log, n, code)
         total += exact, near, clips
-        print(f"\nSafe {n}: opened with {code}. The CNN was exactly right on {exact} of {clips} clips, within one on {near}")
+        print(f"\nSafe {n}: code {code}. The CNN was exactly right on {exact} of the {clips} clips before that, within one on {near}")
     run.resume()
     print(f"Opened {sum(s['state'] == 'opened' for s in run.safes)} of {run.n_safes}. Run is {run.state}, score {run.score}.")
     if total[2]:

@@ -100,7 +100,8 @@ def power(L, q, half, times, tries=200):
 
 def trainee_only(L):
     """Forecast a list without the technicians, for several guesses of how often they slip.
-    Same method as pick_v2.py, but its planted errors are weighted to match each guess."""
+    Same method as pick_v2.py, but its planted errors are weighted to match each guess.
+    Returns every clip's chance of a slip (-1 for technicians) and the best length for each guess."""
     d, parts = joblib.load(N.HERE / "fold_probs.joblib"), [t for _, t in folds()[1]]
     y, z, some = d["labels"]["original"], d["labels"]["planted_like_real"], np.concatenate(parts[:3])
     who, group = np.unique(L.technician, return_inverse=True)[1], (L.safe_brand + " " + L.mic).values
@@ -119,7 +120,7 @@ def trainee_only(L):
 
     v1, v2, both = judge(d["probs"]["original"], d["probs"]["planted_like_real"][some]), cnn([0]), cnn(SEEDS)
     only = np.where(trainee, both[0], -1), np.where(trainee[some], both[1], -1)
-    bad = np.flatnonzero((z != y)[some])
+    bad, best = np.flatnonzero((z != y)[some]), {}
     for slips in (0, .001, .003, .006):
         w = np.array([.05 * trainee.sum(), slips * (~trainee).sum()])
         rng, f1 = np.random.default_rng(0), []
@@ -133,8 +134,10 @@ def trainee_only(L):
             f1.append([2 * caught(m, n) * errors / (np.array(n) + errors) for m, n in ((v2, [440]), (only, lengths))])
         old, new = np.concatenate([a for a, _ in f1]), np.stack([b for _, b in f1])
         k = new.mean(0).argmax()
+        best[slips] = lengths[k]
         print(f"  technicians slip {slips:.1%}: version 2 {np.percentile(old, [2.5, 50, 97.5]).round(3)} (really .439), trainee only"
               f" {np.percentile(new[:, k], [2.5, 50, 97.5]).round(3)} with {lengths[k]} clips, gain {np.percentile(new[:, k] - old, [2.5, 50, 97.5]).round(3)}")
+    return only[0], best
 
 
 def main():

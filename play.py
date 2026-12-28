@@ -27,7 +27,7 @@ import train as T  # noqa: E402
 from client import DEFAULT_URL, KrakClient, KrakError, ask_token  # noqa: E402
 from search import MAX_GUESSES, Search, shared_digits  # noqa: E402
 
-play_safes.simulate.HERE = T.CACHE / "average"  # how the averaged CNNs mishear, from average_test.py
+play_safes.simulate.HERE = T.CACHE / "both"  # how the averaged CNNs mishear, from average_test.py
 GAP = .14  # seconds to wait before each guess; the portal allows 8 a second
 FLOOR = {"A": .01, "B": .01, "C": .01, "X": .03}  # chosen in the simulator, on tuning clips
 CAVEAT = "Practice X safes use clips the CNN has already learned, so an official run will be harder."
@@ -36,25 +36,26 @@ CAVEAT = "Practice X safes use clips the CNN has already learned, so an official
 class Ears:
     def __init__(self):
         # Several CNNs hear every clip, and their answers are averaged: four for A, B and C, three for X.
-        self.models = [T.Listener() for _ in range(4)]
-        for m, name in zip(self.models, ("slip", "slide/still_1", "slide/still_2", "slide/still_3")):
-            m.load_state_dict(torch.load(T.CACHE / f"{name}.pt"))
+        self.models = [T.Listener(facts=5) for _ in range(4)]
+        for s, m in enumerate(self.models):
+            m.load_state_dict(torch.load(T.CACHE / f"change/both_{s}.pt"))
         x = torch.load(T.CACHE / "x_average.pt")  # these line up ring pitches, which suits X
         self.x_models, self.x_shift, self.x_channel = [T.Listener(4) for _ in x["models"]], np.array([x["shift"]]), x["channel"].numpy()
         for m, state in zip(self.x_models, x["models"]):
             m.load_state_dict(state)
         self.bank = D.filters()
 
-    def hear(self, wav, brand):
-        """Probability of 0 to 6 ticks."""
+    def hear(self, wav, info):
+        """Probability of 0 to 6 ticks. info: what the portal says about the recording."""
         rate, a = wavfile.read(io.BytesIO(wav))
         if rate != D.FS or a.shape != (20000,) or a.dtype != np.int16:
             raise SystemExit(f"Unexpected recording: {rate} Hz, {a.shape}, {a.dtype}. The CNN needs 1.25 s at 16 kHz.")
         x = D.to_bytes(D.pictures(torch.tensor(a[None] / 32768, dtype=torch.float32), self.bank))
-        known, one = np.array([[brand == b for b in "ABC"]], "float32"), np.arange(1)
-        if known.any():
-            return np.mean([T.predict(m, x, known, one)[0] for m in self.models], 0)
-        return np.mean([T.predict(m, x, known, one, self.x_shift)[0] for m in self.x_models], 0)
+        facts = [info["safe_brand"] == b for b in "ABC"] + [str(info.get("firmware")) == f for f in ("1.4", "2.0")]
+        facts, one = np.array([facts], "float32"), np.arange(1)
+        if facts[0, :3].any():
+            return np.mean([T.predict(m, x, facts, one)[0] for m in self.models], 0)
+        return np.mean([T.predict(m, x, facts[:, :3], one, self.x_shift)[0] for m in self.x_models], 0)
 
 
 class Log:
@@ -98,14 +99,14 @@ def play_safe(run, safe, ears, log, sim):
         r = run.guess(n, code)
         brand, left = r.clip_info["safe_brand"], r.attempts_left
         (log.clips / f"safe{n}_{code}.wav").write_bytes(r.wav)
-        p = ears.hear(r.wav, brand)
+        p = ears.hear(r.wav, r.clip_info)
         log.add(safe=n, code=code, used=r.attempts_used, opened=r.opened, info=r.clip_info, p=np.round(p, 5).tolist())
         if r.opened:
             print(f"\nSafe {n}: opened on guess {r.attempts_used}", end="")
             return code
         if search is None:
             b = brand if brand in FLOOR else "X"
-            search = Search(sim["prior"][b], ears.x_channel if b == "X" else sim[f"average:{b}", "channel"], FLOOR[b])
+            search = Search(sim["prior"][b], ears.x_channel if b == "X" else sim[f"both:{b}", "channel"], FLOOR[b])
         search.update(code, p)
         print(f"\rSafe {n} ({brand}): {search.used} guesses, likeliest code {search.codes.max():.0%} sure   ", end="", flush=True)
     return None

@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 
 import play
+from change_test import FACTS
 from client import KrakClient  # SUTT's file, needed next to this one
 from search import shared_digits
 
@@ -24,8 +25,9 @@ class Portal(KrakClient):
 
     def __init__(self, crash_after):
         clips = play.T.load()[0].query("split != 'train'")
-        self.clips = {k: g[["folder", "recording_id"]].values for k, g in clips.groupby(["safe_brand", "digits_correct"])}
-        self.rng, self.crash_after, self.times, self.sent = np.random.default_rng(1), crash_after, [], {}
+        clips["firmware"] = FACTS.firmware[clips.recording_id].astype(str).values
+        self.clips = {k: g[["folder", "recording_id", "firmware"]].values for k, g in clips.groupby(["safe_brand", "digits_correct"])}
+        self.rng, self.crash_after, self.times, self.sent, self.firmware = np.random.default_rng(1), crash_after, [], {}, {}
         self.codes = [f"{self.rng.integers(10 ** 6):06d}" for _ in BRANDS]
         self.safes = [dict(safe_no=i + 1, attempts_used=0, attempts_left=80, state="active", guesses=[]) for i in range(len(BRANDS))]
         for i in range(len(BRANDS)):  # like the real run: a few random guesses made before play.py existed
@@ -41,10 +43,11 @@ class Portal(KrakClient):
             s["attempts_left"] -= 1
             ticks = shared_digits(self.codes[i], code)
             s["state"] = "opened" if ticks == 6 else "active" if s["attempts_left"] else "spent"
-            folder, rid = self.rng.choice(self.clips[brand, ticks])
+            folder, rid, firmware = self.rng.choice(self.clips[brand, ticks])
+            self.firmware[i, code] = firmware
             self.sent[i, code] = (play.ROOT / "krak_dataset" / folder / "recordings" / f"{rid}.wav").read_bytes()
         return dict(opened=code == self.codes[i], attempts_used=s["attempts_used"], attempts_left=s["attempts_left"],
-                    audio_wav_b64=base64.b64encode(self.sent[i, code]).decode(), clip_info=dict(safe_brand=brand))
+                    audio_wav_b64=base64.b64encode(self.sent[i, code]).decode(), clip_info=dict(safe_brand=brand, firmware=self.firmware[i, code]))
 
     def _request(self, method, path, body=None, retry=True):
         assert "official" not in str(body)
@@ -68,10 +71,10 @@ if __name__ == "__main__":
         model.register_forward_hook(lambda *_, n=name: used.setdefault(hearing, set()).add(n))
     hear = ears.hear
 
-    def watched(wav, brand):
+    def watched(wav, info):
         global hearing
-        hearing = brand
-        return hear(wav, brand)
+        hearing = info["safe_brand"]
+        return hear(wav, info)
     ears.hear = watched
     with tempfile.TemporaryDirectory() as tmp:
         portal, folder = Portal(crash_after=60), Path(tmp)

@@ -1,0 +1,68 @@
+Slip rates, first and second half: {'tech_01': (0.005, 0.004), 'tech_02': (0.006, 0.005), 'trainee_03': (0.054, 0.047)}
+
+1. Does the slip rate differ within a fact? p-values: trainee and technicians, first half, then second
+  safe_brand      0.4414 0.6556 0.4468 0.2960
+  mic             0.0061 0.0271 0.6380 0.4153
+  room            0.2581 0.4232 0.8136 0.7869
+  firmware        0.0828 0.0098 0.1569 0.0174
+  heard           0.5966 0.0000 0.6328 0.0024
+  clicks          0.2587 0.0153 0.8424 0.4942
+  extra           0.2019 0.1850 0.7654 0.9139
+  first           0.3766 0.3716 0.2493 0.0758
+  last            0.6570 0.8600 0.3787 0.5511
+  closest         0.0607 0.8327 0.8581 0.6907
+  faintest        0.8471 0.5229 0.0054 0.6185
+  Firmware, as above: {('tech_01', 1.4): 0.001, ('tech_01', 2.0): 0.01, ('tech_02', 1.4): 0.003, ('tech_02', 2.0): 0.009, ('trainee_03', 1.4): 0.041, ('trainee_03', 2.0): 0.061} p 0.083 0.010 0.157 0.017
+  Firmware, CNN confidence corrected per firmware: {('tech_01', 1.4): 0.002, ('tech_01', 2.0): 0.007, ('tech_02', 1.4): 0.004, ('tech_02', 2.0): 0.007, ('trainee_03', 1.4): 0.044, ('trainee_03', 2.0): 0.057} p 0.269 0.081 0.416 0.117
+  A room with 2x the trainee's slip rate would show in both halves 45% of the time
+  A room with 3x the trainee's slip rate would show in both halves 94% of the time
+
+2. The 10 cells that stand out most among 1900 in the first half, then the same cells in the second
+   (chance alone would give a largest z of about 3.5; to confirm, z must pass 2.6)
+  technicians {'firmware': 2.0, 'heard': 4}: 0.049 against 0.004, z +3.7 | second half 0.021 against 0.004, z +1.2
+  trainee     {'mic': 'phone', 'first': 'mid'}: 0.147 against 0.046, z +3.6 | second half 0.042 against 0.047, z -0.2
+  technicians {'safe_brand': 'A', 'mic': 'phone', 'room': 'warehouse'}: 0.114 against 0.005, z +3.6 | second half 0.027 against 0.004, z +0.5
+  technicians {'heard': 6}: 0.000 against 0.008, z -3.6 | second half 0.000 against 0.008, z -3.3
+  technicians {'mic': 'phone', 'clicks': 6}: 0.110 against 0.005, z +3.5 | second half 0.029 against 0.004, z +1.3
+  technicians {'mic': 'phone', 'heard': 2}: 0.062 against 0.005, z +3.4 | second half 0.030 against 0.004, z +1.1
+  technicians {'clicks': 4, 'closest': 'high'}: 0.034 against 0.004, z +3.4 | second half 0.000 against 0.005, z -0.7
+  technicians {'safe_brand': 'C', 'clicks': 4}: 0.039 against 0.004, z +3.3 | second half 0.011 against 0.004, z +0.8
+  trainee     {'mic': 'contact_piezo', 'firmware': 1.4}: 0.011 against 0.062, z -3.2 | second half 0.030 against 0.051, z -1.4
+  technicians {'safe_brand': 'A', 'mic': 'phone', 'firmware': 2.0}: 0.054 against 0.004, z +3.2 | second half 0.059 against 0.004, z +2.3
+
+3. Where the CNN is at least 97% sure: label minus what it heard, % of clips
+first half
+off        -1      0     1
+trainee                   
+False    0.45  99.30  0.25
+True     3.40  94.67  1.92
+second half
+off        -2    -1      0     1
+trainee                         
+False    0.05  0.41  99.24  0.30
+True     0.00  3.17  94.08  2.74
+Trainee, 1 to 5 heard. Rates up and down, and p-values for each half:
+  extra   up    {'False': 0.028, 'True': 0.022} 0.934 0.369
+  extra   down  {'False': 0.052, 'True': 0.027} 0.032 0.287
+  clicks  up    {'False': 0.025, 'True': 0.02} 0.972 0.500
+  clicks  down  {'False': 0.034, 'True': 0.029} 0.464 0.863
+  first   up    {'high': 0.02, 'low': 0.017, 'mid': 0.031} 0.879 0.181
+  first   down  {'high': 0.019, 'low': 0.026, 'mid': 0.046} 0.470 0.003
+  last    up    {'high': 0.026, 'low': 0.02, 'mid': 0.023} 0.901 0.866
+  last    down  {'high': 0.027, 'low': 0.042, 'mid': 0.03} 0.118 0.667
+  closest up    {'high': 0.015, 'low': 0.026, 'mid': 0.029} 0.047 0.930
+  closest down  {'high': 0.026, 'low': 0.034, 'mid': 0.033} 0.643 0.986
+  heard   up    {'1': 0.031, '2': 0.025, '3': 0.019, '4': 0.015, '5': 0.022} 0.542 0.316
+  heard   down  {'1': 0.045, '2': 0.023, '3': 0.034, '4': 0.03, '5': 0.036} 0.481 0.993
+
+4. Runs in recording_id order (trainee clips; p by shuffling)
+  next clip 0.707, next ten 0.935, 10 blocks 0.384, 50 blocks 0.224, 200 blocks 0.979
+
+5. Do the technicians slip at all? CNN at least 97% sure of 0 or 6, where a slip can only go one way
+  tech_01: 3 of 1497 labels are one off = 0.20% (95% range up to 0.58%)
+  tech_02: 0 of 1274 labels are one off = 0.00% (95% range up to 0.29%)
+  trainee_03: 48 of 989 labels are one off = 4.85% (95% range up to 6.38%)
+  technicians slip 0.0%: version 2 [0.417 0.478 0.539] (really .439), trainee only [0.493 0.557 0.621] with 260 clips, gain [0.035 0.08  0.116]
+  technicians slip 0.1%: version 2 [0.416 0.473 0.533] (really .439), trainee only [0.47  0.533 0.592] with 260 clips, gain [0.018 0.06  0.098]
+  technicians slip 0.3%: version 2 [0.412 0.465 0.519] (really .439), trainee only [0.433 0.491 0.545] with 260 clips, gain [-0.016  0.025  0.064]
+  technicians slip 0.6%: version 2 [0.406 0.456 0.513] (really .439), trainee only [0.39  0.438 0.487] with 260 clips, gain [-0.06  -0.017  0.021]

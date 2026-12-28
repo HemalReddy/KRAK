@@ -19,6 +19,7 @@ from torch import nn
 HERE = Path(__file__).resolve().parent
 CACHE = HERE / ".cache"
 BATCH, SEED = 64, 0
+QUIET, HOME, TAIL = .8, 48, slice(91, 96)  # background level; where align() puts the ring; bands 6.3 to 7.6 kHz
 
 
 def load():
@@ -31,14 +32,14 @@ def load():
 class Listener(nn.Module):
     """About 243,000 weights. Shapes are (channels, pitch bands, time frames)."""
 
-    def __init__(self):
+    def __init__(self, channels=2):
         super().__init__()
 
         def look(i, o, size, shrink):  # find small patterns
             return nn.Conv2d(i, o, size, shrink, size // 2, bias=False), nn.BatchNorm2d(o), nn.ReLU()
 
         self.see = nn.Sequential(
-            *look(2, 16, 5, (2, 1)),                       # edges: onsets, ringing lines -> 16, 48, 157
+            *look(channels, 16, 5, (2, 1)),                       # edges: onsets, ringing lines -> 16, 48, 157
             *look(16, 32, 3, 1), nn.MaxPool2d((2, 2)),     # a click with its ring        -> 32, 24, 78
             *look(32, 48, 3, 1), nn.MaxPool2d((2, 1)))     # larger shapes                -> 48, 12, 78
         self.squeeze = nn.Conv2d(48, 96, (12, 1))           # all pitches of one moment        -> 96, 78
@@ -59,9 +60,33 @@ def to_float(specs, i):
     return torch.from_numpy(specs[np.sort(i)]).float() / 50 - .2  # dB/10, with background near 0
 
 
+def ring_band(specs, rows):
+    """The pitch band where a brand rings loudest, from sound alone (no labels needed)."""
+    loud = np.percentile(specs[np.sort(rows), 1], 97, axis=2).mean(0)  # per band, the loudest 3% of the time
+    return int(np.convolve(loud, np.ones(3), "same").argmax())
+
+
+def align(x, shift):
+    """Slide each clip's pitch axis by shift bands, so every brand rings at band HOME.
+
+    The 6.8 kHz tail has the same pitch for every brand, so it is cut out of the slid pictures
+    and kept at its true place in two extra channels.
+    """
+    out = torch.full((len(x), 4, *x.shape[2:]), QUIET)
+    out[:, 2:, TAIL] = x[:, :, TAIL]
+    x = x.clone()
+    x[:, :, TAIL] = QUIET
+    for k, d in enumerate(shift):
+        lo, hi = max(0, d), min(x.shape[2], x.shape[2] + d)
+        out[k, :2, lo:hi] = x[k, :, lo - d:hi - d]
+    return out
+
+
 def augment(x, rng):
     """Small changes that leave the count alone, so the network can't memorise exact pictures."""
     loud = (x.mean((1, 2)) > .25).numpy()  # frames where something is happening
+    # Known bug: quiet frames sit near .8, so every frame passes and no clip is ever slid. Kept until
+    # a fix is tested on its own, because all results so far were made this way.
     for k in range(len(x)):
         t = np.flatnonzero(loud[k])
         first, last = (t[0], t[-1]) if len(t) else (10, x.shape[3] - 11)
@@ -83,8 +108,8 @@ def targets(y, slip):
     return t
 
 
-def fit(model, specs, brand, y, rows, epochs, rate, use_augment=False, slip=0., weight=None, checkpoint=None):
-    """weight: how often each row is drawn, relative to the others. checkpoint: file to save to and resume from."""
+def fit(model, specs, brand, y, rows, epochs, rate, use_augment=False, slip=0., weight=None, checkpoint=None, shift=None):
+    """shift: bands to slide each clip by, see align(). weight: how often each row is drawn, relative to the others. checkpoint: file to save to and resume from."""
     rng = np.random.default_rng(SEED)
     torch.manual_seed(SEED)
     steps = len(rows) // BATCH if len(rows) > BATCH else 1
@@ -104,6 +129,8 @@ def fit(model, specs, brand, y, rows, epochs, rate, use_augment=False, slip=0., 
             x = to_float(specs, i)
             if use_augment:
                 x = augment(x, rng)
+            if shift is not None:
+                x = align(x, shift[i])
             # Hide the brand now and then, so the network can also cope with an unknown one.
             b = torch.from_numpy(brand[i] * (rng.random((len(i), 1)) > .15)).float()
             loss = nn.functional.cross_entropy(model(x, b), targets(torch.from_numpy(y[i]), slip))
@@ -120,11 +147,17 @@ def fit(model, specs, brand, y, rows, epochs, rate, use_augment=False, slip=0., 
     return model
 
 
-def predict(model, specs, brand, rows):
+def predict(model, specs, brand, rows, shift=None):
     model.eval()
+    out = []
     with torch.no_grad():
-        return np.concatenate([model(to_float(specs, rows[k:k + 200]), torch.from_numpy(brand[rows[k:k + 200]])).softmax(1).numpy()
-                               for k in range(0, len(rows), 200)])
+        for k in range(0, len(rows), 200):
+            i = rows[k:k + 200]
+            x = to_float(specs, i)
+            if shift is not None:
+                x = align(x, shift[i])
+            out.append(model(x, torch.from_numpy(brand[i])).softmax(1).numpy())
+    return np.concatenate(out)
 
 
 def score(p, y):

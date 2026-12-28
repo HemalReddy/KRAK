@@ -23,16 +23,15 @@ OUT, SEEDS, END = T.CACHE / "change", range(4), 128  # frame 128 is 1.02 s
 FACTS = pd.concat([pd.read_csv(T.HERE.parent / f"krak_dataset/{f}/labels.csv") for f in ("train", "brand_x_examples")]).set_index("recording_id")
 
 
-def tails(clips, specs):
-    """The last 0.2 s of training clips, where there are no clicks: they stop by about 0.93 s.
+def tails(clips, specs, known):
+    """The last 0.2 s of the clips in rows "known", where there are no clicks: they stop by about 0.93 s.
     A clip is left out if the detector hears even a faint click after 0.95 s. Same mics stay together."""
     d = joblib.load(T.HERE.parent / "baseline/features_cache.joblib")["clicks"]
     late = d[(d["jump"] >= 6) & (d.time > .95)].recording_id
-    rows = np.flatnonzero((clips.split == "train") & ~clips.recording_id.isin(late))
-    rows = np.random.default_rng(0).permutation(rows)
+    rows = np.random.default_rng(0).permutation(known[~clips.recording_id.iloc[known].isin(late).values])
     rows = rows[np.argsort(clips.mic.values[rows], kind="stable")]
-    x = torch.from_numpy(np.stack([specs[i, :, :, END:END + 26] for i in rows])).float() / 50 - .2
-    return (x - x.median(3, keepdim=True).values + T.QUIET).half()  # background at its usual level; half precision saves memory
+    parts = (torch.from_numpy(specs[i, :, :, END:END + 26]).float() / 50 - .2 for i in rows)
+    return torch.stack([(x - x.median(2, keepdim=True).values + T.QUIET).half() for x in parts])  # background at its usual level
 
 
 def with_firmware(clips, brand):
@@ -47,9 +46,10 @@ def fit(name, seed, threads):
         clips, specs, brand, y = T.load()
         if name != "varied":
             brand = with_firmware(clips, brand)
+        rows = np.flatnonzero(clips.split == "train")
         torch.manual_seed(seed)
-        model = T.fit(T.Listener(facts=brand.shape[1]), specs, brand, y, np.flatnonzero(clips.split == "train"), 12, 3e-3, True, .03,
-                      checkpoint=out.with_suffix(".resume"), seed=seed, tails=tails(clips, specs) if name != "firmware" else None)
+        model = T.fit(T.Listener(facts=brand.shape[1]), specs, brand, y, rows, 12, 3e-3, True, .03,
+                      checkpoint=out.with_suffix(".resume"), seed=seed, tails=tails(clips, specs, rows) if name != "firmware" else None)
         np.save(out.with_suffix(".npy"), T.predict(model, specs, brand, np.flatnonzero(clips.split == "validation")))
         torch.save(model.state_dict(), out)
         out.with_suffix(".resume").unlink()

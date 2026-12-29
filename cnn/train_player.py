@@ -3,7 +3,9 @@
     python cnn/train_player.py 4 4      workers, threads each; run again to carry on after a stop
 
 Needs baseline/features.py and cnn/data.py first. Writes to cnn/.cache/player/, laid out like weights/,
-which holds the files play.py uses: copy them there to play with new ones.
+which holds the files play.py uses: copy them there to play with new ones. A fresh run on the same laptop
+gave the same seven CNNs, bit for bit. Only heard_as differs: weights/ keeps official run 1's, counted with
+earlier CNNs.
 
   abc_0 to abc_3   A, B and C: the "both" recipe from change_test.py on the training and validation clips
   x_0 to x_2       X: the same with ring pitches lined up, then tuned on X's 60 clips. Training clips only,

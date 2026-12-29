@@ -9,7 +9,6 @@ baseline/split.csv
 clips/
 play_logs/
 backup/
-predictions.csv
 
 # SUTT's file
 client.py

@@ -1,0 +1,1 @@
+First I believed i should try working on noise and then develop crack through the process

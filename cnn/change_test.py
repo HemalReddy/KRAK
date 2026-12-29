@@ -1,11 +1,13 @@
-"""Try changes to the CNN, one at a time and then together, with four seeds against the four of the current recipe.
+"""Try changes to the CNN, one at a time and then together, with four seeds against the four before.
 
     python cnn/change_test.py varied 4 4         workers, threads each; run again to carry on after a stop
     python cnn/change_test.py firmware 4 4
     python cnn/change_test.py both 4 4
+    python cnn/change_test.py long 4 4
 
   varied     mix in background from other clips and hide small patches
   firmware   tell the CNN which firmware the safe runs (hidden now and then, like the brand)
+  long       both, plus a third picture with a 100 ms window (see data.py); compared with both
 
 Scored on validation clips labelled by the two technicians, whose labels are almost clean.
 Adds to change.csv: every seed alone, and the average of the four.
@@ -43,12 +45,12 @@ def fit(name, seed, threads):
     out = OUT / f"{name}_{seed}.pt"
     if not out.exists():
         torch.set_num_threads(threads)
-        clips, specs, brand, y = T.load()
+        clips, specs, brand, y = T.load("specs3" if name == "long" else "specs")
         if name != "varied":
             brand = with_firmware(clips, brand)
         rows = np.flatnonzero(clips.split == "train")
         torch.manual_seed(seed)
-        model = T.fit(T.Listener(facts=brand.shape[1]), specs, brand, y, rows, 12, 3e-3, True, .03,
+        model = T.fit(T.Listener(specs.shape[1], brand.shape[1]), specs, brand, y, rows, 12, 3e-3, True, .03,
                       checkpoint=out.with_suffix(".resume"), seed=seed, tails=tails(clips, specs, rows) if name != "firmware" else None)
         np.save(out.with_suffix(".npy"), T.predict(model, specs, brand, np.flatnonzero(clips.split == "validation")))
         torch.save(model.state_dict(), out)
@@ -61,12 +63,15 @@ def main():
     name, workers, threads = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
     OUT.mkdir(exist_ok=True)
     new = np.stack(joblib.Parallel(workers)(joblib.delayed(fit)(name, s, threads) for s in SEEDS))
-    old = np.stack([np.load(T.CACHE / f"slide/still_{s}.npy") for s in SEEDS])
+    before = "change/both" if name == "long" else "slide/still"
+    old = np.stack([np.load(T.CACHE / f"{before}_{s}.npy") for s in SEEDS])
     clips = pd.read_csv(T.CACHE / "clips.csv").query("split == 'validation'")
     y, clean = clips.digits_correct.values, (FACTS.technician[clips.recording_id] != "trainee_03").values
     phone, a = (clips.mic == "phone").values, (clips.safe_brand == "A").values
+    kinds = (clips.safe_brand + "_" + clips.mic).values
     rows, rng = [], np.random.default_rng(0)
-    for group, i in dict(all=clean, phone=clean & phone, A_phone=clean & phone & a, with_trainee=clean | True).items():
+    for group, i in dict(all=clean, phone=clean & phone, A_phone=clean & phone & a, with_trainee=clean | True,
+                         **{k: clean & (kinds == k) for k in np.unique(kinds) if name == "long" and k != "A_phone"}).items():
         for version, p in (("current", old), (name, new)):
             for seed in SEEDS:
                 rows.append(dict(change=name, clips=group, version=version, model=f"seed {seed}", **T.score(p[seed][i], y[i])))

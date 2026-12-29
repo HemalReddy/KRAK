@@ -1,10 +1,14 @@
 """Turn clips into pictures of sound (spectrograms) for the CNN.
 
-    python cnn/data.py        writes cnn/.cache/specs.npy and clips.csv (both ignored by git)
+    python cnn/data.py        writes specs.npy, specs3.npy and clips.csv to cnn/.cache (ignored by git)
 
 Each clip becomes two pictures on the same time and pitch grid, because one window can't do both:
   channel 0: 10 ms window, sharp in time, to keep close clicks apart
   channel 1: 40 ms window, sharp in pitch, to hear how high a click rings
+specs3.npy adds a third:
+  channel 2: 100 ms window, sharper still. Clicks that don't count ring 3 to 6% higher, which for
+             brand A is only about 6 Hz, and on the phone there is no other good clue
+             Tested with four seeds (long, in change.csv): no real gain, so it isn't used
 The 2,999 test clips are left out, so nothing in this folder can use them by accident.
 """
 import sys
@@ -22,6 +26,7 @@ import features as F  # noqa: E402
 
 CACHE = HERE / ".cache"
 FS, HOP, WINDOWS, FFT = 16000, 128, (160, 640), 2048  # one frame every 8 ms
+LONG = (*WINDOWS, 1600)
 BANDS, LOW, HIGH = 96, 110, 7900
 
 
@@ -35,10 +40,10 @@ def filters():
     return torch.tensor(f / f.sum(1, keepdims=True), dtype=torch.float32)
 
 
-def pictures(waves, bank):
-    """(clips, samples) -> (clips, 2, bands, frames), loudness in dB above each band's own background."""
+def pictures(waves, bank, windows=WINDOWS):
+    """(clips, samples) -> (clips, windows, bands, frames), loudness in dB above each band's own background."""
     out = []
-    for w in WINDOWS:
+    for w in windows:
         s = torch.stft(waves, FFT, HOP, w, torch.hann_window(w), return_complex=True, pad_mode="constant").abs() ** 2
         db = 10 * torch.log10(bank @ s + 1e-10)
         out.append(db - db.median(2, keepdim=True).values)
@@ -50,13 +55,13 @@ def to_bytes(p):
     return ((p + 10) * 5).clamp(0, 255).round().byte().numpy()
 
 
-def make(L, path):
+def make(L, path, windows=WINDOWS):
     """Write one uint8 picture per row of L to path."""
     bank, specs = filters(), None
     for i in range(0, len(L), 200):
         rows = L.iloc[i:i + 200]
         waves = torch.tensor(np.stack([F.tf.read(f, r) for f, r in zip(rows.folder, rows.recording_id)]), dtype=torch.float32)
-        p = pictures(waves, bank)
+        p = pictures(waves, bank, windows)
         if specs is None:
             specs = np.lib.format.open_memmap(path, "w+", np.uint8, (len(L), *p.shape[1:]))
         specs[i:i + 200] = to_bytes(p)
@@ -90,6 +95,7 @@ def main():
     L["split"] = L.recording_id.map(split).fillna("X")
     L = L[L.split != "test"].reset_index(drop=True)
     CACHE.mkdir(exist_ok=True)
+    make(L, CACHE / "specs3.npy", LONG)
     print(make(L, CACHE / "specs.npy"), L.split.value_counts().to_dict())
     L.to_csv(CACHE / "clips.csv", index=False)
 

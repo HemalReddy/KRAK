@@ -22,9 +22,10 @@ BATCH, SEED = 64, 0
 QUIET, HOME, TAIL = .8, 48, slice(91, 96)  # background level; where align() puts the ring; bands 6.3 to 7.6 kHz
 
 
-def load():
+def load(pictures="specs"):
+    """pictures: "specs", or "specs3" for three per clip (see data.py)."""
     clips = pd.read_csv(CACHE / "clips.csv")
-    specs = np.load(CACHE / "specs.npy", mmap_mode="r")  # read from disk as needed; memory is tight
+    specs = np.load(CACHE / f"{pictures}.npy", mmap_mode="r")  # read from disk as needed; memory is tight
     brand = np.stack([clips.safe_brand == b for b in "ABC"], 1).astype("float32")  # X is all zeros: "unknown"
     return clips, specs, brand, clips.digits_correct.values
 

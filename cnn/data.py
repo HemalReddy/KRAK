@@ -1,6 +1,7 @@
 """Turn clips into pictures of sound (spectrograms) for the CNN.
 
-    python cnn/data.py        writes specs.npy, specs3.npy and clips.csv to cnn/.cache (ignored by git)
+    python cnn/data.py        writes specs.npy and clips.csv to cnn/.cache (ignored by git)
+    python cnn/data.py long   writes specs3.npy (0.8 GB), only needed for "change_test.py long"
 
 Each clip becomes two pictures on the same time and pitch grid, because one window can't do both:
   channel 0: 10 ms window, sharp in time, to keep close clicks apart
@@ -95,9 +96,11 @@ def main():
     L["split"] = L.recording_id.map(split).fillna("X")
     L = L[L.split != "test"].reset_index(drop=True)
     CACHE.mkdir(exist_ok=True)
-    make(L, CACHE / "specs3.npy", LONG)
-    print(make(L, CACHE / "specs.npy"), L.split.value_counts().to_dict())
-    L.to_csv(CACHE / "clips.csv", index=False)
+    if sys.argv[1:] == ["long"]:
+        print(make(L, CACHE / "specs3.npy", LONG))
+    else:
+        print(make(L, CACHE / "specs.npy"), L.split.value_counts().to_dict())
+        L.to_csv(CACHE / "clips.csv", index=False)
 
 
 if __name__ == "__main__":

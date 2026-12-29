@@ -7,7 +7,6 @@ Once a safe is open its code is known, so the true tick count of every guess on 
 this run's mix of true counts, because low counts come up far more often in a game than in the dataset.
 """
 import hashlib
-import json
 import sys
 
 import joblib

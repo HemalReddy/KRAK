@@ -7,7 +7,7 @@
 
   varied     mix in background from other clips and hide small patches
   firmware   tell the CNN which firmware the safe runs (hidden now and then, like the brand)
-  long       both, plus a third picture with a 100 ms window (see data.py); compared with both
+  long       both, plus a third picture with a 100 ms window (run data.py long first); compared with both
 
 Scored on validation clips labelled by the two technicians, whose labels are almost clean.
 Adds to change.csv: every seed alone, and the average of the four.

@@ -197,11 +197,11 @@ def final(d, L, tr, te):
     res.round(4).to_csv(HERE / "results.csv", index=False)
     cm = np.zeros((7, 7), int)
     np.add.at(cm, (y[te], best.argmax(1)), 1)
-    report(res, cm, cal, abs(conf - hit.mean()).mean(), (cal.clips * abs(cal.stated - cal.exact)).sum() / cal.clips.sum())
+    report(res, cm, cal, (cal.clips * abs(cal.stated - cal.exact)).sum() / cal.clips.sum())
     draw(res, cm, cal)
 
 
-def report(res, cm, cal, _, ece):
+def report(res, cm, cal, ece):
     q = res[res.test == "main"]
     for col in ("exact", "within_one", "log_loss"):
         print(f"== Main test: {col}")

@@ -26,14 +26,11 @@ from scipy.io import wavfile
 ROOT = Path(__file__).resolve().parent
 sys.path[:0] = [str(ROOT / "cnn"), str(ROOT / "search")]
 import data as D  # noqa: E402
-import play_safes  # noqa: E402
 import train as T  # noqa: E402
 from client import DEFAULT_URL, KrakClient, KrakError, ask_token  # noqa: E402
 from search import MAX_GUESSES, Search, marks, shared_digits  # noqa: E402
 
-play_safes.simulate.HERE = T.CACHE / "both"  # how the averaged CNNs mishear, from average_test.py
-MODELS = "final"  # which CNNs hear A, B and C: "final" (trained on the validation clips too, see cnn/final.py) or "current"
-FILES = dict(current=("change/both", "x_both.pt"), final=("final/abc", "x_both.pt"))  # X keeps its models: final/x.pt did worse
+WEIGHTS = ROOT / "weights"  # made by cnn/train_player.py
 OFFICIAL_RUNS = 3  # the competition gives everyone this many
 WAIT = 30  # seconds between tries when the portal can't be reached, after the client's own six tries
 GAP = .14  # seconds to wait before each guess; the portal allows 8 a second
@@ -44,14 +41,13 @@ CAVEAT = "Practice X safes use clips the CNN has already learned, so an official
 class Ears:
     def __init__(self):
         # Several CNNs hear every clip, and their answers are averaged: four for A, B and C, three for X.
-        known, x = FILES[MODELS]
-        self.models = [T.Listener(facts=5) for _ in range(4)]
-        for s, m in enumerate(self.models):
-            m.load_state_dict(torch.load(T.CACHE / f"{known}_{s}.pt"))
-        x = torch.load(T.CACHE / x)  # these line up ring pitches, which suits X
-        self.x_models, self.x_shift, self.x_channel = [T.Listener(4, 5) for _ in x["models"]], np.array([x["shift"]]), x["channel"].numpy()
-        for m, state in zip(self.x_models, x["models"]):
-            m.load_state_dict(state)
+        self.models = [T.Listener(2, 5) for _ in range(4)]
+        self.x_models = [T.Listener(4, 5) for _ in range(3)]  # these line up ring pitches, which suits X
+        for name, models in (("abc", self.models), ("x", self.x_models)):
+            for s, m in enumerate(models):
+                m.load_state_dict(torch.load(WEIGHTS / f"{name}_{s}.pt"))
+        tables = json.loads((WEIGHTS / "tables.json").read_text())
+        self.x_shift, self.prior, self.heard_as = np.array([tables["x_shift"]]), tables["prior"], tables["heard_as"]
         self.bank = D.filters()
 
     def hear(self, wav, info):
@@ -143,7 +139,7 @@ def accuracy(log, safe, code):
     return sum(m == 0 for m in miss), sum(m <= 1 for m in miss), len(miss)
 
 
-def play_safe(run, safe, ears, log, sim):
+def play_safe(run, safe, ears, log):
     """Returns (code or None, guesses used, marks). Marks for a safe that stays shut are the CNN's estimate."""
     n, search, old = safe["safe_no"], None, list(dict.fromkeys(safe["guesses"]))
     left = safe["attempts_left"]
@@ -178,7 +174,7 @@ def play_safe(run, safe, ears, log, sim):
             return code, r.attempts_used, marks(True, r.attempts_used, 6)
         if search is None:
             b = brand if brand in FLOOR else "X"
-            search = Search(sim["prior"][b], ears.x_channel if b == "X" else sim[f"both:{b}", "channel"], FLOOR[b])
+            search = Search(ears.prior[b], ears.heard_as[b], FLOOR[b])
         search.update(code, p)
         print(f"\rSafe {n} ({brand}): {search.used} guesses, likeliest code {search.codes.max():.0%} sure   ", end="", flush=True)
     return None, MAX_GUESSES, marks(False, MAX_GUESSES, p @ np.arange(7))
@@ -189,13 +185,13 @@ def play(client, ears, folder, kind="practice", ask=input):
     if run.kind != kind:
         raise SystemExit(f"This is not a run of the {kind} kind. Stopping without guessing.")
     caveat = CAVEAT if kind == "practice" else ""
-    log, sim = Log(folder / f"run{run.id}.jsonl"), play_safes.simulate.load()
-    print(f"{kind.capitalize()} run {run.id}: {run.n_safes} safes, heard by the {MODELS} CNNs. {caveat}")
+    log = Log(folder / f"run{run.id}.jsonl")
+    print(f"{kind.capitalize()} run {run.id}: {run.n_safes} safes. {caveat}")
     total, score = np.zeros(3, int), []
     for safe in run.safes:
         n = safe["safe_no"]
         if safe["state"] == "active":
-            code, used, points = play_safe(run, safe, ears, log, sim)
+            code, used, points = play_safe(run, safe, ears, log)
         else:  # finished before a restart
             last, used = safe["guesses"][-1], safe["attempts_used"]
             code = last if safe["state"] == "opened" else None

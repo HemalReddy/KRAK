@@ -7,8 +7,8 @@
     python cnn/official.py final 4 4        CNNs for play.py --models weights_run1, from all of run 1
 
 Needs play_logs/ from the run, which is not in git. Once a safe is open its code is known, and so is the
-true count of every guess on it. The rules don't mention learning from these recordings, and SUTT hasn't
-been asked, so nothing here touches weights/, which play.py uses unless told otherwise.
+true count of every guess on it. Hemal reports that learning from these recordings is allowed. It is a
+separate experiment, so nothing here touches weights/, which play.py uses unless told otherwise.
 
 A fifth of the safes per brand is held out, chosen before any training. A recording that was also played
 in a held-out safe is never trained on. Each version changes one thing from the one before:

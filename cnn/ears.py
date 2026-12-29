@@ -1,4 +1,4 @@
-"""The seven CNNs in weights/, ready to hear a recording. Used by play.py and predict.py."""
+"""The seven CNNs of the player, ready to hear a recording. Used by play.py and predict.py."""
 import io
 import json
 
@@ -9,18 +9,18 @@ from scipy.io import wavfile
 import data as D
 import train as T
 
-WEIGHTS = T.HERE.parent / "weights"  # made by train_player.py
-
 
 class Ears:
-    def __init__(self):
+    def __init__(self, folder="weights"):
+        """weights/ is made by train_player.py, weights_run1/ by official.py."""
+        self.name, folder = folder, T.HERE.parent / folder
         # Several CNNs hear every clip, and their answers are averaged: four for A, B and C, three for X.
         self.models = [T.Listener(2, 5) for _ in range(4)]
         self.x_models = [T.Listener(4, 5) for _ in range(3)]  # these line up ring pitches, which suits X
         for name, models in (("abc", self.models), ("x", self.x_models)):
             for s, m in enumerate(models):
-                m.load_state_dict(torch.load(WEIGHTS / f"{name}_{s}.pt"))
-        tables = json.loads((WEIGHTS / "tables.json").read_text())
+                m.load_state_dict(torch.load(folder / f"{name}_{s}.pt"))
+        tables = json.loads((folder / "tables.json").read_text())
         self.x_shift, self.prior, self.heard_as = np.array([tables["x_shift"]]), tables["prior"], tables["heard_as"]
         self.bank = D.filters()
 

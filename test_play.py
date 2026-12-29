@@ -2,6 +2,7 @@
 
     python test_play.py          5 practice safes at real speed
     python test_play.py 200      an official run of 200 safes, without the waiting
+    python test_play.py 200 weights_run1      the same with those models
 
 This tests the program, so ignore the score: the pretend portal answers with validation clips and
 X's 60 clips, and the final CNNs have trained on both.
@@ -125,7 +126,7 @@ def check_starting():
 
 def check_run(portal, ears, folder, kind):
     """Play to the end, starting again after every crash, then compare the log with what the portal saw."""
-    crashes, typed = 0, iter(["start official run 1"])  # a second confirmation would fail
+    crashes, typed, models = 0, iter(["start official run 1"]), ears.name  # a second confirmation would fail
     while True:
         before = [list(s["guesses"]) for s in portal.safes]
         try:
@@ -136,6 +137,13 @@ def check_run(portal, ears, folder, kind):
             print(f"\n--- crash {crashes}; starting again ---")
             with open(folder / "run101.jsonl", "a") as f:
                 f.write('\n{"safe": 1, "co')  # a line cut short
+            asked, ears.name = len(portal.times), "other models"
+            try:
+                play.play(portal, ears, folder, kind)
+                raise AssertionError("carried on with other models")
+            except SystemExit as e:
+                assert f"add: --models {models}" in str(e) and len(portal.times) == asked, e
+            ears.name = models
     assert portal.starts == [kind] and run.state == "finished" and not portal.faults, portal.faults
     assert all(s["guesses"][:len(b)] == b for s, b in zip(portal.safes, before))
     assert all(len(set(s["guesses"])) == len(s["guesses"]) <= 80 for s in portal.safes)
@@ -151,7 +159,8 @@ def check_run(portal, ears, folder, kind):
 
 
 if __name__ == "__main__":
-    ears, hearing = play.Ears(), None
+    big = len(sys.argv) > 1
+    ears, hearing = play.Ears(*sys.argv[2:3]), None
     used = {}  # which CNN hears which brand
     for name, model in [*enumerate(ears.models), *((f"X{k}", m) for k, m in enumerate(ears.x_models))]:
         model.register_forward_hook(lambda *_, n=name: used.setdefault(hearing, set()).add(n))
@@ -163,7 +172,6 @@ if __name__ == "__main__":
         hearing = brand
         return hear(wav, dict(safe_brand=brand, firmware=firmware))
     ears.hear = lambda wav, info: remembered(wav, info["safe_brand"], info["firmware"])
-    big = len(sys.argv) > 1
     play.WAIT = 0 if big else play.GAP
     check_starting()
     with tempfile.TemporaryDirectory() as tmp:

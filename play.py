@@ -2,6 +2,7 @@
 
     python play.py                 practice
     python play.py --official      uses up one of your 3 official runs, after you type a confirmation
+    add --models weights_run1      to listen with the CNNs that also learnt from official run 1
 
 Carries on with your open run of that kind, or starts one. Stop it whenever you like and run the
 same command again: the portal remembers every guess and resends old recordings for free. If the
@@ -140,7 +141,8 @@ def play_safe(run, safe, ears, log):
         brand, left = r.clip_info["safe_brand"], r.attempts_left
         (log.clips / f"safe{n}_{code}.wav").write_bytes(r.wav)
         p = ears.hear(r.wav, r.clip_info)
-        log.add(safe=n, code=code, used=r.attempts_used, opened=r.opened, info=r.clip_info, p=np.round(p, 5).tolist())
+        log.add(safe=n, code=code, used=r.attempts_used, opened=r.opened, info=r.clip_info, p=np.round(p, 5).tolist(),
+                models=ears.name)
         if r.opened:
             return code, r.attempts_used, marks(True, r.attempts_used, 6)
         if search is None:
@@ -153,11 +155,16 @@ def play_safe(run, safe, ears, log):
 
 
 def play(client, ears, folder, kind="practice", ask=input):
+    print(f"Listening with the models in {ears.name}/")
     run = official_run(client, ask) if kind == "official" else patiently(client.start_run, "practice")
     if run.kind != kind:
         raise SystemExit(f"This is not a run of the {kind} kind. Stopping without guessing.")
     caveat = CAVEAT if kind == "practice" else ""
     log = Log(folder / f"run{run.id}.jsonl")
+    began = [r.get("models", "weights") for r in log.rows.values()] or [ears.name]
+    if began[-1] != ears.name:  # half a run with other models would mix two experiments
+        raise SystemExit(f"Run {run.id} began with the models in {began[-1]}/. Nothing was guessed. "
+                         f"To carry on, add: --models {began[-1]}")
     print(f"{kind.capitalize()} run {run.id}: {run.n_safes} safes. {caveat}")
     total, score = np.zeros(3, int), []
     for safe in run.safes:
@@ -188,8 +195,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--official", action="store_true",
                         help="play an official run; asks you to confirm before starting one")
-    kind = "official" if parser.parse_args().official else "practice"
-    ears = Ears()  # load the model first, so a missing file shows up before the token prompt
+    parser.add_argument("--models", default="weights", choices=["weights", "weights_run1"],
+                        help="which CNNs listen; a run carries on only with the ones it began with")
+    options = parser.parse_args()
+    kind = "official" if options.official else "practice"
+    ears = Ears(options.models)  # load the model first, so a missing file shows up before the token prompt
     if sys.platform == "win32":  # ask Windows not to fall asleep until this program ends; closing the lid still does it
         ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)
     try:

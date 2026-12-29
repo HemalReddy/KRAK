@@ -5,9 +5,10 @@ krak_dataset.zip
 # baseline/features.py recreates this from its seed
 baseline/split.csv
 
-# Clips and guesses from practice runs
+# Clips and guesses from runs, and a spare copy
 clips/
 play_logs/
+backup/
 
 # SUTT's file
 client.py

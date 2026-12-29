@@ -15,7 +15,8 @@ import pandas as pd
 from scipy.io import wavfile
 
 import play
-from play import ROOT, T, shared_digits
+import train as T
+from play import ROOT, shared_digits
 
 P = [f"p{t}" for t in range(7)]
 MODEL_POOLS = {**{b: [f"both:{b}"] for b in "ABC"}, "X": [f"new60:{b}" for b in "ABC"]}

@@ -13,54 +13,24 @@ safe will be harder than a practice one. In run 72, no A, B or C clip was a copy
 import argparse
 import ctypes
 import http.client
-import io
 import json
 import sys
 import time
 from pathlib import Path
 
 import numpy as np
-import torch
-from scipy.io import wavfile
 
 ROOT = Path(__file__).resolve().parent
 sys.path[:0] = [str(ROOT / "cnn"), str(ROOT / "search")]
-import data as D  # noqa: E402
-import train as T  # noqa: E402
+from ears import Ears  # noqa: E402
 from client import DEFAULT_URL, KrakClient, KrakError, ask_token  # noqa: E402
 from search import MAX_GUESSES, Search, marks, shared_digits  # noqa: E402
 
-WEIGHTS = ROOT / "weights"  # made by cnn/train_player.py
 OFFICIAL_RUNS = 3  # the competition gives everyone this many
 WAIT = 30  # seconds between tries when the portal can't be reached, after the client's own six tries
 GAP = .14  # seconds to wait before each guess; the portal allows 8 a second
 FLOOR = {"A": .01, "B": .01, "C": .01, "X": .03}  # chosen in the simulator, on tuning clips
 CAVEAT = "Practice X safes use clips the CNN has already learned, so an official run will be harder."
-
-
-class Ears:
-    def __init__(self):
-        # Several CNNs hear every clip, and their answers are averaged: four for A, B and C, three for X.
-        self.models = [T.Listener(2, 5) for _ in range(4)]
-        self.x_models = [T.Listener(4, 5) for _ in range(3)]  # these line up ring pitches, which suits X
-        for name, models in (("abc", self.models), ("x", self.x_models)):
-            for s, m in enumerate(models):
-                m.load_state_dict(torch.load(WEIGHTS / f"{name}_{s}.pt"))
-        tables = json.loads((WEIGHTS / "tables.json").read_text())
-        self.x_shift, self.prior, self.heard_as = np.array([tables["x_shift"]]), tables["prior"], tables["heard_as"]
-        self.bank = D.filters()
-
-    def hear(self, wav, info):
-        """Probability of 0 to 6 ticks. info: what the portal says about the recording."""
-        rate, a = wavfile.read(io.BytesIO(wav))
-        if rate != D.FS or a.shape != (20000,) or a.dtype != np.int16:
-            raise SystemExit(f"Unexpected recording: {rate} Hz, {a.shape}, {a.dtype}. The CNN needs 1.25 s at 16 kHz.")
-        x = D.to_bytes(D.pictures(torch.tensor(a[None] / 32768, dtype=torch.float32), self.bank))
-        facts = [info["safe_brand"] == b for b in "ABC"] + [str(info.get("firmware")) == f for f in ("1.4", "2.0")]
-        facts, one = np.array([facts], "float32"), np.arange(1)
-        if facts[0, :3].any():
-            return np.mean([T.predict(m, x, facts, one)[0] for m in self.models], 0)
-        return np.mean([T.predict(m, x, facts, one, self.x_shift)[0] for m in self.x_models], 0)
 
 
 class Log:

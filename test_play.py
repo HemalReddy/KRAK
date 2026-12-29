@@ -16,6 +16,7 @@ from pathlib import Path
 import numpy as np
 
 import play
+import train as T
 from change_test import FACTS
 from client import KrakClient, KrakError  # SUTT's file, needed next to this one
 from search import marks, shared_digits
@@ -35,7 +36,7 @@ class Portal(KrakClient):
     """
 
     def __init__(self, brands, faults, official=(), strict=False):
-        clips = play.T.load()[0].query("split != 'train'")
+        clips = T.load()[0].query("split != 'train'")
         clips["firmware"] = FACTS.firmware[clips.recording_id].astype(str).values
         self.clips = {k: g[["folder", "recording_id", "firmware"]].values for k, g in clips.groupby(["safe_brand", "digits_correct"])}
         self.rng, self.brands, self.faults, self.strict = np.random.default_rng(1), brands, dict(faults), strict

@@ -1,9 +1,17 @@
 version,pool,score,score_pm,open_rate
+plain,X 5-fold,54.73,2.49,0.69
 plain,A after 60 clips,30.62,2.23,0.28
 plain,B after 60 clips,44.74,2.49,0.51
 plain,C after 60 clips,51.26,2.44,0.63
-plain,X 5-fold,54.73,2.49,0.69
+aligned,X 5-fold,75.63,1.89,0.92
 aligned,A after 60 clips,38.91,2.45,0.42
 aligned,B after 60 clips,69.54,2.06,0.86
 aligned,C after 60 clips,70.52,2.22,0.86
-aligned,X 5-fold,75.63,1.89,0.92
+average,X 5-fold,79.57,1.66,0.95
+average,A after 60 clips,42.23,2.53,0.47
+average,B after 60 clips,74.72,1.69,0.94
+average,C after 60 clips,75.66,1.93,0.91
+both,X 5-fold,77.55,1.97,0.92
+both,A after 60 clips,49.08,2.47,0.59
+both,B after 60 clips,76.33,1.67,0.94
+both,C after 60 clips,83.63,1.24,0.99

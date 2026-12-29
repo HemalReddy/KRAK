@@ -7,7 +7,7 @@ and three with the changes from change_test.py as well.
     python cnn/align_safes.py both
 
 Run align_test.py first, and align_average.py for "average" and "both". Uses the search settings chosen
-earlier for new brands. All five picks of 60 clips are pooled.
+earlier for new brands. All five picks of 60 clips are pooled. Each version replaces its lines in align_safes.csv.
 """
 import sys
 from concurrent.futures import ProcessPoolExecutor
@@ -56,4 +56,11 @@ if __name__ == "__main__":
     with ProcessPoolExecutor(6) as ex:
         jobs = [(p, "report", "bayes", .03, "informative", 1.0, False) for p in ("new60:A", "new60:B", "new60:C", "X")]
         res = play_safes.simulate.run(ex, jobs, 500, 2)
-    print(VERSION, res.groupby("pool").agg(score=("score", "mean"), pm=("score", play_safes.simulate.interval), opened=("opened", "mean")).round(2).to_string())
+    out = res.groupby("pool").agg(score=("score", "mean"), score_pm=("score", play_safes.simulate.interval), open_rate=("opened", "mean")).round(2).reset_index()
+    out["pool"] = ["X 5-fold" if p == "X" else f"{p[-1]} after 60 clips" for p in out.pool]
+    out.insert(0, "version", VERSION)
+    path = T.HERE / "align_safes.csv"
+    if path.exists():
+        out = pd.concat([pd.read_csv(path).query("version != @VERSION"), out])
+    out.to_csv(path, index=False)
+    print(out.to_string(index=False))

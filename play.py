@@ -1,14 +1,18 @@
-"""Play a PRACTICE run: listen with the CNN, pick guesses with the Bayesian search.
+"""Play a run: listen with the CNN, pick guesses with the Bayesian search.
 
-    python play.py
+    python play.py                 practice
+    python play.py --official      uses up one of your 3 official runs, after you type a confirmation
 
-Carries on with your open practice run, or starts one. Stop it whenever you like and run it
-again: the portal remembers every guess and resends old recordings for free. This version
-has no way to play an official run. Every guess and its recording are saved in play_logs/.
+Carries on with your open run of that kind, or starts one. Stop it whenever you like and run the
+same command again: the portal remembers every guess and resends old recordings for free. If the
+connection drops, it waits and tries again. Every guess and its recording are saved in play_logs/.
 
 Practice X safes replay the 60 example clips, which the CNN learned X from. So an official X
 safe will be harder than a practice one. In run 72, no A, B or C clip was a copy of a training clip.
 """
+import argparse
+import ctypes
+import http.client
 import io
 import json
 import sys
@@ -25,9 +29,11 @@ import data as D  # noqa: E402
 import play_safes  # noqa: E402
 import train as T  # noqa: E402
 from client import DEFAULT_URL, KrakClient, KrakError, ask_token  # noqa: E402
-from search import MAX_GUESSES, Search, shared_digits  # noqa: E402
+from search import MAX_GUESSES, Search, marks, shared_digits  # noqa: E402
 
 play_safes.simulate.HERE = T.CACHE / "both"  # how the averaged CNNs mishear, from average_test.py
+OFFICIAL_RUNS = 3  # the competition gives everyone this many
+WAIT = 30  # seconds between tries when the portal can't be reached, after the client's own six tries
 GAP = .14  # seconds to wait before each guess; the portal allows 8 a second
 FLOOR = {"A": .01, "B": .01, "C": .01, "X": .03}  # chosen in the simulator, on tuning clips
 CAVEAT = "Practice X safes use clips the CNN has already learned, so an official run will be harder."
@@ -79,6 +85,55 @@ class Log:
                 f.write("\n" + json.dumps(row))  # newline first, in case the last line was cut short
 
 
+def patiently(ask, *args):
+    """Keep asking until the portal answers. Only for things that are safe to ask twice."""
+    while True:
+        try:
+            return ask(*args)
+        except KrakError as e:
+            if e.status < 500 and e.status != 429 and e.code not in ("paused", "not_ready"):
+                raise
+            trouble = e
+        except (OSError, http.client.HTTPException, ValueError) as e:  # ValueError: a garbled reply
+            trouble = e
+        print(f"\n{time.strftime('%H:%M:%S')} {trouble}. Trying again in {WAIT} s (Ctrl+C stops, and nothing is lost)", flush=True)
+        time.sleep(WAIT)
+
+
+def open_run(client, kind):
+    """The run of this kind that is still open, or None. Never starts one. Also how many were ever started."""
+    runs = [r for r in patiently(client.list_runs) if r["kind"] == kind]
+    active = [r["id"] for r in runs if r["state"] == "active"]
+    return patiently(client.get_run, active[0]) if active else None, len(runs)
+
+
+def official_run(client, ask=input):
+    """The open official run, or a new one if the player types the confirmation."""
+    run, used = open_run(client, "official")
+    if run:
+        print(f"Carrying on with official run {run.id}. This doesn't use up another one.")
+        return run
+    print(f"You have used {used} of your {OFFICIAL_RUNS} official runs, so {OFFICIAL_RUNS - used} left.")
+    if used >= OFFICIAL_RUNS:
+        raise SystemExit("There is no official run left to start.")
+    phrase = f"start official run {used + 1}"
+    print(f"Starting one uses it up for good, even if you stop halfway. To start, type: {phrase}")
+    if ask("> ").strip() != phrase:
+        raise SystemExit("That doesn't match, so nothing was started.")
+    try:
+        return client.start_run("official")
+    except (OSError, http.client.HTTPException, ValueError, KrakError) as e:
+        if isinstance(e, KrakError) and e.status < 500:
+            raise
+        print(f"The reply got lost ({e}). Checking whether the run started.")
+    for _ in range(10):  # never send the start twice: look for the run instead
+        time.sleep(WAIT)
+        run, _ = open_run(client, "official")
+        if run:
+            return run
+    raise SystemExit("No run seems to have started. Check your dashboard before you try again.")
+
+
 def accuracy(log, safe, code):
     """(exact, within one, clips): what the CNN heard against the truth, once the code is known."""
     miss = [abs(np.argmax(r["p"]) - shared_digits(code, c)) for (s, c), r in log.rows.items() if s == safe and c != code]
@@ -86,63 +141,86 @@ def accuracy(log, safe, code):
 
 
 def play_safe(run, safe, ears, log, sim):
-    """Returns the code if the safe opens, else None."""
+    """Returns (code or None, guesses used, marks). Marks for a safe that stays shut are the CNN's estimate."""
     n, search, old = safe["safe_no"], None, list(dict.fromkeys(safe["guesses"]))
     left = safe["attempts_left"]
     if safe["attempts_used"] + left != MAX_GUESSES or len(old) != safe["attempts_used"]:
         raise SystemExit(f"Safe {n} doesn't add up to {MAX_GUESSES} guesses, so the search would plan wrongly. Stopping.")
+    p = np.eye(7)[0]
     while old or left:
         # Old guesses go first, in order, to rebuild what the search knew. They cost nothing.
         # The very first guess is free choice: every code is equally likely.
+        new = not old
         code = old.pop(0) if old else search.next_guess() if search else "012345"
         time.sleep(GAP)
-        r = run.guess(n, code)
+        try:
+            r = patiently(run.guess, n, code)
+        except KrakError as e:
+            if e.code not in ("safe_opened", "attempts_spent", "run_finished"):
+                raise
+            # The guess before a lost reply can be the one that ended this safe.
+            patiently(run.resume)
+            now = run.safes[n - 1]
+            if now["state"] == "active":
+                raise
+            opened = now["state"] == "opened"
+            return code if opened else None, now["attempts_used"], marks(opened, now["attempts_used"], p @ np.arange(7))
+        if new and r.attempts_used != (search.used if search else 0) + 1:
+            raise SystemExit(f"\nSafe {n} has more guesses than this program made. Is another copy running? Stopping.")
         brand, left = r.clip_info["safe_brand"], r.attempts_left
         (log.clips / f"safe{n}_{code}.wav").write_bytes(r.wav)
         p = ears.hear(r.wav, r.clip_info)
         log.add(safe=n, code=code, used=r.attempts_used, opened=r.opened, info=r.clip_info, p=np.round(p, 5).tolist())
         if r.opened:
-            print(f"\nSafe {n}: opened on guess {r.attempts_used}", end="")
-            return code
+            return code, r.attempts_used, marks(True, r.attempts_used, 6)
         if search is None:
             b = brand if brand in FLOOR else "X"
             search = Search(sim["prior"][b], ears.x_channel if b == "X" else sim[f"both:{b}", "channel"], FLOOR[b])
         search.update(code, p)
         print(f"\rSafe {n} ({brand}): {search.used} guesses, likeliest code {search.codes.max():.0%} sure   ", end="", flush=True)
-    return None
+    return None, MAX_GUESSES, marks(False, MAX_GUESSES, p @ np.arange(7))
 
 
-def play(client, ears, folder):
-    run = client.start_run("practice")  # carries on with an open one if there is one
-    if run.kind != "practice":
-        raise SystemExit("This is not a practice run. Stopping without guessing.")
+def play(client, ears, folder, kind="practice", ask=input):
+    run = official_run(client, ask) if kind == "official" else patiently(client.start_run, "practice")
+    if run.kind != kind:
+        raise SystemExit(f"This is not a run of the {kind} kind. Stopping without guessing.")
+    caveat = CAVEAT if kind == "practice" else ""
     log, sim = Log(folder / f"run{run.id}.jsonl"), play_safes.simulate.load()
-    print(f"Practice run {run.id}: {run.n_safes} safes. {CAVEAT}")
-    total = np.zeros(3, int)
+    print(f"{kind.capitalize()} run {run.id}: {run.n_safes} safes. {caveat}")
+    total, score = np.zeros(3, int), []
     for safe in run.safes:
-        n, code = safe["safe_no"], None
+        n = safe["safe_no"]
         if safe["state"] == "active":
-            code = play_safe(run, safe, ears, log, sim)
-        elif safe["state"] == "opened":
-            code = safe["guesses"][-1]  # opened earlier
-        if not code:
-            print(f"\nSafe {n}: not opened")
-            continue
-        exact, near, clips = accuracy(log, n, code)
-        total += exact, near, clips
-        print(f"\nSafe {n}: code {code}. The CNN was exactly right on {exact} of the {clips} clips before that, within one on {near}")
-    run.resume()
-    print(f"Opened {sum(s['state'] == 'opened' for s in run.safes)} of {run.n_safes}. Run is {run.state}, score {run.score}.")
+            code, used, points = play_safe(run, safe, ears, log, sim)
+        else:  # finished before a restart
+            last, used = safe["guesses"][-1], safe["attempts_used"]
+            code = last if safe["state"] == "opened" else None
+            points = marks(bool(code), used, log.rows.get((n, last), {"p": np.eye(7)[0]})["p"] @ np.arange(7))
+        score.append(points)
+        print(f"\nSafe {n} of {run.n_safes}: {f'code {code} on guess {used}' if code else 'not opened'}. Score so far about {np.mean(score):.1f}", end="")
+        if code:
+            exact, near, clips = accuracy(log, n, code)
+            total += exact, near, clips
+            print(f". The CNN was exactly right on {exact} of the {clips} clips before that, within one on {near}")
+    patiently(run.resume)
+    (folder / f"run{run.id}_result.json").write_text(json.dumps(dict(kind=run.kind, state=run.state, score=run.score, safes=run.safes)))
+    print(f"\nOpened {sum(s['state'] == 'opened' for s in run.safes)} of {run.n_safes}. Run is {run.state}, score {run.score}.")
     if total[2]:
-        print(f"CNN on opened safes: {total[0] / total[2]:.0%} exact, {total[1] / total[2]:.0%} within one. {CAVEAT}")
+        print(f"CNN on opened safes: {total[0] / total[2]:.0%} exact, {total[1] / total[2]:.0%} within one. {caveat}")
     return run
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--official", action="store_true", help="play an official run; asks you to confirm before starting one")
+    kind = "official" if parser.parse_args().official else "practice"
     ears = Ears()  # load the model first, so a missing file shows up before the token prompt
+    if sys.platform == "win32":  # ask Windows not to fall asleep until this program ends; closing the lid still does it
+        ctypes.windll.kernel32.SetThreadExecutionState(0x80000001)
     try:
-        play(KrakClient(DEFAULT_URL, ask_token().strip()), ears, ROOT / "play_logs")
+        play(KrakClient(DEFAULT_URL, ask_token().strip()), ears, ROOT / "play_logs", kind)
     except KrakError as e:
         raise SystemExit(f"\nThe portal said: {e}")
-    except OSError as e:
-        raise SystemExit(f"\nConnection trouble: {e}\nNothing is lost. Run python play.py again to carry on.")
+    except KeyboardInterrupt:
+        raise SystemExit("\nStopped. Nothing is lost: run the same command again to carry on.")

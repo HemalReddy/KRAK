@@ -2,12 +2,11 @@
 
     python cnn/train.py plain
     python cnn/train.py augment --augment
-    python cnn/train.py soft --augment --slip 0.03
+    python cnn/train.py slip --augment --slip 0.03
 
-Every run adds a line to runs.csv, good or bad. Weights and probabilities go to .cache/.
+Later scripts look for these three names. Every version has a line in runs.csv, good or bad. Weights and probabilities go to .cache/.
 """
 import argparse
-import csv
 import time
 from pathlib import Path
 
@@ -216,12 +215,11 @@ def main():
     np.save(CACHE / f"{a.name}_val.npy", p)
     resume.unlink()  # finished, so the partial save is no longer needed
     row = dict(vars(a), seed=SEED, minutes=round((time.time() - t0) / 60, 1), **{k: round(float(v), 4) for k, v in score(p, y[va]).items()})
-    new = not (HERE / "runs.csv").exists()
-    with open(HERE / "runs.csv", "a", newline="") as f:
-        w = csv.DictWriter(f, row)
-        if new:
-            w.writeheader()
-        w.writerow(row)
+    table = pd.DataFrame([row])
+    if (HERE / "runs.csv").exists():  # a version trained again replaces its old line
+        old = pd.read_csv(HERE / "runs.csv")
+        table = pd.concat([old[old.name != a.name], table])
+    table.to_csv(HERE / "runs.csv", index=False)
     print(row)
 
 

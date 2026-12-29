@@ -23,11 +23,12 @@ def main():
     names = sorted(p.name for p in Path(sys.argv[1]).glob("*.wav"))
     info = pd.read_csv(sys.argv[2])
     if not {"file", "safe_brand"} <= set(info) or info.file.duplicated().any():
-        raise SystemExit("info.csv needs the columns file and safe_brand (and firmware if known), with one line per recording.")
+        raise SystemExit("info.csv needs the columns file and safe_brand (and firmware if known), one line per recording.")
     info = info.set_index("file").reindex(names)
     unknown = info.index[~info.safe_brand.isin(list("ABCX"))]
     if not names or len(unknown):
-        raise SystemExit(f"{len(names)} recordings, and {len(unknown)} without a brand A, B, C or X in info.csv: {unknown[:5].tolist()}")
+        raise SystemExit(f"{len(names)} recordings, {len(unknown)} without a brand A, B, C or X in info.csv: "
+                         f"{unknown[:5].tolist()}")
     ears = Ears()
     ticks = [int(ears.hear((Path(sys.argv[1]) / n).read_bytes(), info.loc[n]).argmax()) for n in names]
     pd.DataFrame(dict(file=names, ticks=ticks)).to_csv("predictions.csv", index=False)

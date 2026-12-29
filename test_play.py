@@ -38,11 +38,13 @@ class Portal(KrakClient):
     def __init__(self, brands, faults, official=(), strict=False):
         clips = T.load()[0].query("split != 'train'")
         clips["firmware"] = FACTS.firmware[clips.recording_id].astype(str).values
-        self.clips = {k: g[["folder", "recording_id", "firmware"]].values for k, g in clips.groupby(["safe_brand", "digits_correct"])}
+        self.clips = {k: g[["folder", "recording_id", "firmware"]].values
+                      for k, g in clips.groupby(["safe_brand", "digits_correct"])}
         self.rng, self.brands, self.faults, self.strict = np.random.default_rng(1), brands, dict(faults), strict
         self.times, self.sent, self.firmware, self.down, self.starts, self.lose_start = [], {}, {}, 0, [], False
         self.codes = [f"{self.rng.integers(10 ** 6):06d}" for _ in brands]
-        self.safes = [dict(safe_no=i + 1, attempts_used=0, attempts_left=80, state="active", guesses=[]) for i in range(len(brands))]
+        self.safes = [dict(safe_no=i + 1, attempts_used=0, attempts_left=80, state="active", guesses=[])
+                      for i in range(len(brands))]
         self.runs = [dict(id=9 + k, kind="official", state=s) for k, s in enumerate(official)]  # newest first
 
     def answer(self, i, code):
@@ -59,7 +61,8 @@ class Portal(KrakClient):
             self.firmware[i, code] = firmware
             self.sent[i, code] = (play.ROOT / "krak_dataset" / folder / "recordings" / f"{rid}.wav").read_bytes()
         return dict(opened=code == self.codes[i], attempts_used=s["attempts_used"], attempts_left=s["attempts_left"],
-                    audio_wav_b64=base64.b64encode(self.sent[i, code]).decode(), clip_info=dict(safe_brand=brand, firmware=self.firmware[i, code]))
+                    audio_wav_b64=base64.b64encode(self.sent[i, code]).decode(),
+                    clip_info=dict(safe_brand=brand, firmware=self.firmware[i, code]))
 
     def guess(self, i, code):
         if self.down:
@@ -94,7 +97,8 @@ class Portal(KrakClient):
             return self.guess(int(path.split("/")[4]) - 1, body["guess"])
         over = all(s["state"] != "active" for s in self.safes)
         last = [shared_digits(c, s["guesses"][-1]) if s["guesses"] else 0 for c, s in zip(self.codes, self.safes)]
-        score = np.mean([marks(s["state"] == "opened", s["attempts_used"], t) for s, t in zip(self.safes, last)]) if over else None
+        score = np.mean([marks(s["state"] == "opened", s["attempts_used"], t)
+                         for s, t in zip(self.safes, last)]) if over else None
         return dict(self.runs[0], n_safes=len(self.safes), score=score, state="finished" if over else "active",
                     safes=[dict(s, guesses=list(s["guesses"])) for s in self.safes])
 
@@ -138,7 +142,8 @@ def check_run(portal, ears, folder, kind):
     log = play.Log(folder / "run101.jsonl").rows
     asked = {(s["safe_no"], c) for s in portal.safes for c in s["guesses"]}
     # In the log exactly once, lost and crashed ones included. A strict portal won't resend the opening guess.
-    assert set(log) <= asked and asked - set(log) <= {(s["safe_no"], s["guesses"][-1]) for s in portal.safes if portal.strict}
+    assert set(log) <= asked and asked - set(log) <= {(s["safe_no"], s["guesses"][-1]) for s in portal.safes
+                                                      if portal.strict}
     assert len((folder / "run101.jsonl").read_text().split("\n")) == len(log) + 1 + crashes
     for safe, code in log:
         assert (folder / f"run101/safe{safe}_{code}.wav").read_bytes() == portal.sent[safe - 1, code]
@@ -165,7 +170,8 @@ if __name__ == "__main__":
         if big:
             n, play.GAP = int(sys.argv[1]), 0
             brands = ("XAXBXC" * n)[:n]  # half X, as in search/simulate.py
-            faults = {50: "crash after", 51: "crash after", 400: "lost", 700: "crash before", 1200: "down", 2500: "crash after", 3000: "lost",
+            faults = {50: "crash after", 51: "crash after", 400: "lost", 700: "crash before", 1200: "down",
+                      2500: "crash after", 3000: "lost",
                       **{f"between {i}": 1 for i in (60, 120)}, **{f"lost opening {i}": 1 for i in (5, 77)}}
             portal = Portal(brands, faults, strict=True)
         else:

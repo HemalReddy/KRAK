@@ -95,7 +95,8 @@ def validate(d, L, tr, va):
         # staged: the model after 10, 20, ... rounds, so one fit tells us when to stop
         ll = [(score(y[va], p), i + 1) for i, p in enumerate(m.staged_predict_proba(X[va])) if (i + 1) % 25 == 0]
         r, i = min(ll, key=lambda z: z[0]["log_loss"])
-        return dict(kind=kind, energy=energy, **s, max_iter=i, exact=r["exact"], within_one=r["within_one"], log_loss=r["log_loss"])
+        return dict(kind=kind, energy=energy, **s, max_iter=i, exact=r["exact"], within_one=r["within_one"],
+                    log_loss=r["log_loss"])
 
     jobs = [(k, s, e) for e in (True, False) for k, ss in (("linear", LINEAR), ("trees", TREES)) for s in ss]
     with joblib.parallel_config("loky", inner_max_num_threads=2):
@@ -121,7 +122,8 @@ def final(d, L, tr, te):
     # --- 1. Main test: simple baselines, then the models
     share = np.bincount(y[tr], minlength=7) / len(tr)
     add("main", "commonest label", te, p=np.tile(share, (len(te), 1)))
-    clicks = d["clicks"].merge(L.assign(row=np.arange(len(L)))[["recording_id", "row", "safe_brand", "mic"]], on="recording_id")
+    clicks = d["clicks"].merge(L.assign(row=np.arange(len(L)))[["recording_id", "row", "safe_brand", "mic"]],
+                               on="recording_id")
     idea, rule = F.tf.IDEAS["tail: UNtailed count"], np.zeros(len(L), int)
     for b in "ABC":
         for m in F.MICS:
@@ -132,7 +134,8 @@ def final(d, L, tr, te):
             dt, th = F.tf.fit(k[k.row.isin(t)], tune, idea)
             rule[e] = F.tf.count(k, e, dt, idea, th)
     add("main", "tail-free rule", te, pred=rule[te])
-    jobs = {(k, v): (k, inputs(d[v], L, mic=v == "mic", energy=CHOSEN[k]["energy"])) for k in ("linear", "trees") for v in ("mic", "nomic")}
+    jobs = {(k, v): (k, inputs(d[v], L, mic=v == "mic", energy=CHOSEN[k]["energy"])) for k in ("linear", "trees")
+            for v in ("mic", "nomic")}
 
     def fit_main(k, X):
         m = train(k, X[tr], y[tr], CHOSEN[k])
@@ -143,7 +146,8 @@ def final(d, L, tr, te):
     for (k, v), (_, p) in fitted.items():
         add("main", k + ("" if v == "mic" else " (no mic)"), te, p=p)
     best = fitted["trees", "mic"][1]
-    joblib.dump({f"{k}_{v}": m for (k, v), (m, _) in fitted.items()} | dict(chosen=CHOSEN), HERE / "model.joblib", compress=3)
+    joblib.dump({f"{k}_{v}": m for (k, v), (m, _) in fitted.items()} | dict(chosen=CHOSEN), HERE / "model.joblib",
+                compress=3)
 
     # --- 2. New brand. Brand columns are dropped, because the model can't know a brand it never saw.
     XT = inputs(d["mic"], L, brand=False, energy=CHOSEN["trees"]["energy"])
@@ -168,11 +172,13 @@ def final(d, L, tr, te):
 
     folds = [(s, a, b) for s in range(3) for a, b in StratifiedKFold(5, shuffle=True, random_state=s).split(xi, y[xi])]
     tasks = [joblib.delayed(new_brand)(b, s) for b in "ABC" for s in [None, *range(SEEDS)]]
-    tasks += [joblib.delayed(x_fold)(-1, np.array([], int), np.arange(len(xi)))] + [joblib.delayed(x_fold)(*f) for f in folds]
+    tasks += [joblib.delayed(x_fold)(-1, np.array([], int), np.arange(len(xi)))]
+    tasks += [joblib.delayed(x_fold)(*f) for f in folds]
     with joblib.parallel_config("loky", inner_max_num_threads=1):  # many small jobs side by side
         got = joblib.Parallel(n_jobs=12)(tasks)
     for (b, s), (idx, p) in zip([(b, s) for b in "ABC" for s in [None, *range(SEEDS)]], got):
-        add("new brand", "trees, never saw brand" if s is None else f"trees + {FEW} clips", idx, p=p, seed=s, split=s is None)
+        add("new brand", "trees, never saw brand" if s is None else f"trees + {FEW} clips", idx, p=p, seed=s,
+            split=s is None)
         if s is None:
             del rows[-8]  # with one brand, the "all brands" row repeats the brand's own row
         else:
@@ -207,10 +213,13 @@ def report(res, cm, cal, ece):
         print(f"== Main test: {col}")
         print(q.assign(g=q.brand + " / " + q.mic).pivot(index="g", columns="model", values=col).round(3).to_string())
     print("== Confusion (row = label, column = prediction)\n", pd.DataFrame(cm).to_string())
-    print("== Calibration, average gap", round(ece, 4), "\n", cal[["confidence_bin", "clips", "stated", "exact"]].round(3).to_string())
+    print("== Calibration, average gap", round(ece, 4), "\n",
+          cal[["confidence_bin", "clips", "stated", "exact"]].round(3).to_string())
     n = res[(res.test == "new brand") & (res.mic == "all")]
-    print("== New brand\n", n.groupby(["brand", "model"])[["exact", "within_one", "log_loss"]].agg(["mean", "min", "max"]).round(3).to_string())
-    print("== Real X\n", res[res.test == "real X"][["model", "seed", "brand", "mic", "clips", "exact", "exact_low95", "exact_high95", "within_one", "log_loss"]].round(3).to_string())
+    print("== New brand\n", n.groupby(["brand", "model"])[["exact", "within_one", "log_loss"]]
+          .agg(["mean", "min", "max"]).round(3).to_string())
+    print("== Real X\n", res[res.test == "real X"][["model", "seed", "brand", "mic", "clips", "exact", "exact_low95",
+                                                    "exact_high95", "within_one", "log_loss"]].round(3).to_string())
 
 
 def draw(res, cm, cal):
@@ -236,7 +245,8 @@ def draw(res, cm, cal):
                 ax.text(a, b + .01, f"{b:.0%}", ha="center", fontsize=9)
     ax.set_xticks(range(9), [f"{b}\n{m}" for b, m in names])
     ax.set(ylim=(0, 1), ylabel="Exact match with label")
-    ax.set_title("Test clips: exact match by brand and microphone (some labels are wrong, so 100% is not possible)", loc="left", fontweight="bold")
+    ax.set_title("Test clips: exact match by brand and microphone (some labels are wrong, so 100% is not possible)",
+                 loc="left", fontweight="bold")
     ax.legend(ncols=4, frameon=False, loc="upper right")
     ax.spines[["top", "right"]].set_visible(False)
     ax = fig.add_subplot(grid[1, 0])

@@ -56,14 +56,16 @@ def main():
         rows.append(dict(test=test, model=model, brand="all", mic="all", clips=len(i), **T.score(p, y[i])))
 
     def keep(pool, p, i):
-        pools.append(pd.DataFrame(p, columns=P).assign(pool=pool, recording_id=clips.recording_id.values[i], mic=clips.mic.values[i], label=y[i]))
+        pools.append(pd.DataFrame(p, columns=P).assign(pool=pool, recording_id=clips.recording_id.values[i],
+                                                       mic=clips.mic.values[i], label=y[i]))
 
     def tree_probs(pool, i):
         return old[old.pool == pool].set_index("recording_id").loc[clips.recording_id.values[i], P].values
 
     p = np.load(T.CACHE / f"{a.name}_val.npy")
     add("validation", "cnn", p, va)
-    add("validation", "trees", np.concatenate([tree_probs(b, va[B[va] == b]) for b in "ABC"]), np.concatenate([va[B[va] == b] for b in "ABC"]))
+    add("validation", "trees", np.concatenate([tree_probs(b, va[B[va] == b]) for b in "ABC"]),
+        np.concatenate([va[B[va] == b] for b in "ABC"]))
     for b in "ABC":
         keep(b, p[B[va] == b], va[B[va] == b])
 
@@ -97,10 +99,11 @@ def main():
             keep("X", q, xi)
     res = pd.DataFrame(rows).round(4)
     res.to_csv(T.HERE / "compare.csv", index=False)
-    joblib.dump(dict(table=pd.concat(pools, ignore_index=True), prior=trees["prior"]), T.CACHE / "clip_probs.joblib", compress=3)
+    joblib.dump(dict(table=pd.concat(pools, ignore_index=True), prior=trees["prior"]), T.CACHE / "clip_probs.joblib",
+                compress=3)
     print(res[res.mic == "all"].drop_duplicates(["test", "model", "clips", "exact", "log_loss"]).to_string())
-    v = res[res.test == "validation"].set_index(["brand", "mic", "model"])[["exact", "within_one", "log_loss", "confidence_gap"]].unstack()
-    print(v.to_string())
+    v = res[res.test == "validation"].set_index(["brand", "mic", "model"])
+    print(v[["exact", "within_one", "log_loss", "confidence_gap"]].unstack().to_string())
 
 
 if __name__ == "__main__":

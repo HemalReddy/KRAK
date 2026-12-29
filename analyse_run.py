@@ -28,7 +28,8 @@ def sound(path):
 
 def load(run):
     log = play.Log(play.ROOT / f"play_logs/run{run}.jsonl")
-    d = pd.DataFrame([dict(safe=r["safe"], code=r["code"], used=r["used"], opened=r["opened"], **r["info"], **dict(zip(P, r["p"]))) for r in log.rows.values()])
+    d = pd.DataFrame([dict(safe=r["safe"], code=r["code"], used=r["used"], opened=r["opened"], **r["info"],
+                           **dict(zip(P, r["p"]))) for r in log.rows.values()])
     d["true"] = [shared_digits(a, b) for a, b in zip(d.safe.map(d[d.opened].set_index("safe").code), d.code)]
     d["sound"] = [sound(log.clips / f"safe{s}_{c}.wav") for s, c in zip(d.safe, d.code)]
     return d
@@ -38,7 +39,8 @@ def hearing(g):
     """The usual scores, plus how often the true count got under 1% (rare if the CNN's percentages are right)."""
     p, y = g[P].values, g.true.values
     p = p / p.sum(1, keepdims=True)
-    return pd.Series(dict(clips=len(g), **T.score(p, y), sure_of=p.max(1).mean(), truth_under_1pct=(p[np.arange(len(y)), y] < .01).mean(),
+    return pd.Series(dict(clips=len(g), **T.score(p, y), sure_of=p.max(1).mean(),
+                          truth_under_1pct=(p[np.arange(len(y)), y] < .01).mean(),
                           forecast_under_1pct=np.where(p < .01, p, 0).sum(1).mean()))
 
 
@@ -54,21 +56,24 @@ def main():
     run = sys.argv[1]
     d = load(run)
     ends = d[d.opened].assign(marks=lambda s: [play.marks(True, u, 6) for u in s.used])
-    safes = ends.groupby("safe_brand").agg(safes=("safe", "size"), marks=("marks", "mean"), marks_sd=("marks", "std"), guesses=("used", "mean"), worst=("used", "max"))
+    safes = ends.groupby("safe_brand").agg(safes=("safe", "size"), marks=("marks", "mean"), marks_sd=("marks", "std"),
+                                           guesses=("used", "mean"), worst=("used", "max"))
     safes["marks_pm"] = 1.96 * safes.pop("marks_sd") / np.sqrt(safes.safes)
     heard = d[~d.opened]
     table = safes.join(pd.DataFrame({b: hearing(g) for b, g in heard.groupby("safe_brand")}).T)
     table["expected_exact"] = [expected(heard[heard.safe_brand == b], b) for b in table.index]
     out = [table.reset_index().assign(by="brand", group="all")]
     for by in ("mic", "firmware", "room", "true"):
-        out.append(heard.groupby(["safe_brand", by])[[*P, "true"]].apply(hearing).reset_index().rename(columns={by: "group"}).assign(by=by))
+        scores = heard.groupby(["safe_brand", by])[[*P, "true"]].apply(hearing).reset_index()
+        out.append(scores.rename(columns={by: "group"}).assign(by=by))
     out = pd.concat(out)[["by", "safe_brand", "group", *table.columns]]
     (ROOT / "analysis").mkdir(exist_ok=True)
     out.astype({c: float for c in out.columns[3:]}).round(4).to_csv(ROOT / f"analysis/run{run}.csv", index=False)
     print(out.round(3).to_string(index=False), "\n\nAll safes:", ends.marks.mean().round(2), "marks")
 
     clips = pd.read_csv(T.CACHE / "clips.csv")
-    known = {sound(ROOT / "krak_dataset" / f / "recordings" / f"{r}.wav"): b for f, r, b in clips[["folder", "recording_id", "safe_brand"]].values}
+    known = {sound(ROOT / "krak_dataset" / f / "recordings" / f"{r}.wav"): b
+             for f, r, b in clips[["folder", "recording_id", "safe_brand"]].values}
     print("\nExact copies of the", len(known), "training, validation and X clips (the test clips are not checked):")
     print(d.assign(copy_of=d.sound.map(known).fillna("none")).groupby(["safe_brand", "copy_of"]).size().to_string())
     print("Different recordings per brand:\n", d.groupby("safe_brand").sound.agg(["size", "nunique"]).to_string())

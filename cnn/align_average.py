@@ -37,7 +37,8 @@ def main():
             rows.append(dict(recipe=r, version=v, brand=b, pick=name, **T.score(q, label)))
     res = pd.DataFrame(rows).astype({"log_loss": float}).round(4)
     res.to_csv(T.HERE / "align_average.csv", index=False)
-    print(res.groupby(["brand", "version", "recipe"])[["exact", "within_one", "log_loss", "confidence_gap"]].mean().round(3).to_string())
+    print(res.groupby(["brand", "version", "recipe"])[["exact", "within_one", "log_loss", "confidence_gap"]]
+          .mean().round(3).to_string())
 
 
 if __name__ == "__main__":

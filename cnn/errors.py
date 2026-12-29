@@ -18,8 +18,8 @@ import train as T
 
 def main():
     clips, specs, brand, y = T.load()
-    facts = pd.read_csv(T.HERE.parent / "krak_dataset/train/labels.csv").set_index("recording_id")[["technician", "firmware", "room"]]
-    clips = clips.join(facts, on="recording_id")
+    facts = pd.read_csv(T.HERE.parent / "krak_dataset/train/labels.csv").set_index("recording_id")
+    clips = clips.join(facts[["technician", "firmware", "room"]], on="recording_id")
     va = np.flatnonzero(clips.split == "validation")
     each = np.stack([np.load(T.CACHE / f"slide/still_{s}.npy") for s in range(4)])
     clean = clips.technician.values[va] != "trainee_03"
@@ -27,7 +27,8 @@ def main():
     print("All validation clips:", {k: round(v, 3) for k, v in T.score(each.mean(0), y[va]).items()})
     print("Technician clips:    ", {k: round(v, 3) for k, v in T.score(p, t).items()}, len(t))
     for n in (1, 2, 4):
-        s = [T.score(each[list(k)].mean(0)[clean], t) for k in {1: [(0,), (1,), (2,), (3,)], 2: [(0, 1), (2, 3), (0, 2), (1, 3)], 4: [range(4)]}[n]]
+        s = [T.score(each[list(k)].mean(0)[clean], t)
+             for k in {1: [(0,), (1,), (2,), (3,)], 2: [(0, 1), (2, 3), (0, 2), (1, 3)], 4: [range(4)]}[n]]
         print(f"  {n} averaged: exact {np.mean([a['exact'] for a in s]):.3f}, log loss {np.mean([a['log_loss'] for a in s]):.3f}")
 
     d = joblib.load(T.HERE.parent / "baseline/features_cache.joblib")
@@ -39,7 +40,8 @@ def main():
     V["wrong_clicks"] = np.clip(m.clicks_8.values - t, -2, 5)
     V["closest_ms"] = pd.cut(gap, [0, 30, 45, 60, 90, 2000])
     V["faintest_db"] = pd.qcut(np.nanmin(m[[f"c{k}_jump" for k in range(1, 13)]].values, 1), 4)
-    for by in (["safe_brand"], ["mic"], ["safe_brand", "mic"], ["firmware"], ["safe_brand", "firmware"], ["room"], ["digits_correct"],
+    for by in (["safe_brand"], ["mic"], ["safe_brand", "mic"], ["firmware"], ["safe_brand", "firmware"], ["room"],
+               ["digits_correct"],
                ["clicks"], ["wrong_clicks"], ["closest_ms"], ["faintest_db"]):
         g = V.groupby(by, observed=True)
         out = g.agg(clips=("exact", "size"), exact=("exact", "mean"), log_loss=("loss", "mean"),

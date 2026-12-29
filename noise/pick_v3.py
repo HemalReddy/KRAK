@@ -14,7 +14,8 @@ def main():
     f1, _ = N.forecast(d, N.judge(d, *d.trees), models, LENGTHS)
     best = {m: v.mean(0).argmax() for m, v in f1.items()}
     for m, k in best.items():
-        print(f"{m}: slip rates {dict(zip(d.names, models[m][2].round(3).tolist()))}, best length {LENGTHS[k]}, forecast F1 {N.middle(f1[m][:, k])}")
+        print(f"{m}: slip rates {dict(zip(d.names, models[m][2].round(3).tolist()))}, "
+              f"best length {LENGTHS[k]}, forecast F1 {N.middle(f1[m][:, k])}")
     print("average minus version 2:", N.middle(f1["average"][:, best["average"]] - f1["seed 0"][:, best["seed 0"]]))
     N.write(d, 3, models["average"][0], LENGTHS[best["average"]])
 

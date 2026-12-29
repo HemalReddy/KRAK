@@ -31,7 +31,8 @@ def load():
     names, who = np.unique(L.technician, return_inverse=True)
     y, z, parts = d["labels"]["original"], d["labels"]["planted_like_real"], [t for _, t in folds()[1]]
     some = np.concatenate(parts[:3])  # the CNN heard planted errors in three folds only
-    return SimpleNamespace(L=L, names=names, who=who, group=(L.safe_brand + " " + L.mic).values, trainee=(L.technician == "trainee_03").values,
+    return SimpleNamespace(L=L, names=names, who=who, group=(L.safe_brand + " " + L.mic).values,
+                           trainee=(L.technician == "trainee_03").values,
                            y=y, planted=z[some], some=some, bad=np.flatnonzero((z != y)[some]), parts=parts,
                            trees=(d["probs"]["original"], d["probs"]["planted_like_real"][some]))
 
@@ -134,7 +135,8 @@ def forecast(d, trees, models, lengths, technicians_slip=None, tries=1000):
         draws, w = [rng.choice(d.bad, len(d.bad))], np.ones(1)
         if technicians_slip is not None:
             own = d.trainee[d.some][draws[0]]
-            draws, w = [draws[0][own], draws[0][~own]], np.array([.05 * d.trainee.sum(), technicians_slip * (~d.trainee).sum()])
+            draws = [draws[0][own], draws[0][~own]]
+            w = np.array([.05 * d.trainee.sum(), technicians_slip * (~d.trainee).sum()])
 
         def caught(model, n):
             return w / w.sum() @ [recall(model[1][i], model[0], n) for i in draws]

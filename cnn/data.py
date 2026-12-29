@@ -61,7 +61,8 @@ def make(L, path, windows=WINDOWS):
     bank, specs = filters(), None
     for i in range(0, len(L), 200):
         rows = L.iloc[i:i + 200]
-        waves = torch.tensor(np.stack([F.tf.read(f, r) for f, r in zip(rows.folder, rows.recording_id)]), dtype=torch.float32)
+        waves = torch.tensor(np.stack([F.tf.read(f, r) for f, r in zip(rows.folder, rows.recording_id)]),
+                             dtype=torch.float32)
         p = pictures(waves, bank, windows)
         if specs is None:
             specs = np.lib.format.open_memmap(path, "w+", np.uint8, (len(L), *p.shape[1:]))
@@ -81,7 +82,8 @@ def quiet_edges(L, specs, most=8):
 
     Both the picture and the click detector must agree that an edge is quiet, with 2 frames to spare.
     """
-    heard = np.array(joblib.Parallel(4)(joblib.delayed(clicks)(*r) for r in L[["folder", "recording_id", "safe_brand", "mic"]].values))
+    heard = np.array(joblib.Parallel(4)(joblib.delayed(clicks)(*r)
+                                        for r in L[["folder", "recording_id", "safe_brand", "mic"]].values))
     room = np.zeros((len(L), 2), int)
     for k in range(len(L)):
         level = np.sort(specs[k, 0], 0)[-5:].mean(0)  # the loudest five bands of each frame

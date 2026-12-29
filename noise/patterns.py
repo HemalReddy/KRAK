@@ -85,7 +85,9 @@ def main():
     L, q = load()
     half = np.random.default_rng(5).random(len(L)) < .5
     A, B = L[half], L[~half]
-    print("Slip rates, first and second half:", {t: (round(rate(A[A.technician == t]), 3), round(rate(B[B.technician == t]), 3)) for t in sorted(L.technician.unique())})
+    print("Slip rates, first and second half:",
+          {t: (round(rate(A[A.technician == t]), 3), round(rate(B[B.technician == t]), 3))
+           for t in sorted(L.technician.unique())})
 
     facts = ["safe_brand", "mic", "room", "firmware"]
     sound = ["heard", "clicks", "extra", "first", "last", "closest", "faintest"]
@@ -125,10 +127,12 @@ def main():
         print(name, pd.crosstab(s.trainee, s.off.clip(-3, 3), normalize="index").mul(100).round(2).to_string(), sep="\n")
     mid = L.heard.between(1, 5)  # at 0 and 6 a slip can only go one way
     print("Trainee, 1 to 5 heard. Rates up and down, and p-values for each half:")
-    for by, test in dict(extra=L.extra > 0, clicks=L.clicks > 6, first=L["first"], last=L["last"], closest=L.closest, heard=L.heard).items():
+    for by, test in dict(extra=L.extra > 0, clicks=L.clicks > 6, first=L["first"], last=L["last"], closest=L.closest,
+                         heard=L.heard).items():
         for way in ("up", "down"):
             g = L.assign(slip=L[way], cut=test)[mid & L.trainee]
-            print(f"  {by:8s}{way:5s}", {str(k): round(rate(x), 3) for k, x in g.groupby("cut")}, *(f"{uneven(g[h[mid & L.trainee]], "cut"):.3f}" for h in (half, ~half)))
+            print(f"  {by:8s}{way:5s}", {str(k): round(rate(x), 3) for k, x in g.groupby("cut")},
+                  *(f"{uneven(g[h[mid & L.trainee]], "cut"):.3f}" for h in (half, ~half)))
 
     print("\n4. Runs in recording_id order (trainee clips; p by shuffling)")
     g = L[L.trainee].sort_index()
@@ -140,7 +144,8 @@ def main():
         blocks = [np.var([b.mean() for b in np.array_split(c, n)]) for n in (10, 50, 200)]
         return np.array([(c[1:] * c[:-1]).mean(), sum((c[k:] * c[:-k]).mean() for k in range(1, 11)), *blocks])
     real, fake = runs(c), np.array([runs(rng.permutation(c)) for _ in range(2000)])
-    print("  " + ", ".join(f"{n} {v:.3f}" for n, v in zip(["next clip", "next ten", "10 blocks", "50 blocks", "200 blocks"], (fake >= real).mean(0))))
+    names = ["next clip", "next ten", "10 blocks", "50 blocks", "200 blocks"]
+    print("  " + ", ".join(f"{n} {v:.3f}" for n, v in zip(names, (fake >= real).mean(0))))
 
     print("\n5. Do the technicians slip at all? CNN at least 97% sure of 0 or 6, where a slip can only go one way")
     for who, g in L[(L.sure >= .97) & L.heard.isin([0, 6])].groupby("technician"):

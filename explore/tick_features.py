@@ -186,7 +186,8 @@ def main():
             s = np.array([v for _, ss in parts for bb, mm, v in ss if (bb, mm) == (b, m)])
             hi = np.percentile(s, 90, axis=0)[zone]
             pk, pr = find_peaks(hi, prominence=2)
-            print(f"  {b} {m:14s} clicks={len(s):5d}", [f"{f[zone][i]:.0f} Hz (+{q:.1f} dB)" for i, q in zip(pk, pr["prominences"])] or "no peak")
+            print(f"  {b} {m:14s} clicks={len(s):5d}",
+                  [f"{f[zone][i]:.0f} Hz (+{q:.1f} dB)" for i, q in zip(pk, pr["prominences"])] or "no peak")
 
     # "wrongness": logistic model learnt from which clicks have a tail on the lab mic (tuning half only).
     clicks["wrongness"] = 0.0
@@ -195,7 +196,8 @@ def main():
         sel = clicks.safe_brand == b
         lab = clicks[sel & (clicks.mic == "lab_condenser") & clicks.tune & (clicks.jump >= 6)]
         g = lab.tail_db.values >= 5
-        print(f"  {b} tailed {g.sum()}/{len(g)}", {c: round(auc(lab[c], g), 2) for c in ("height", "high_height", "ring_db", "duration", "pitch", "time")})
+        print(f"  {b} tailed {g.sum()}/{len(g)}",
+              {c: round(auc(lab[c], g), 2) for c in ("height", "high_height", "ring_db", "duration", "pitch", "time")})
         cols = ["pitch", "time", "duration"]
         mu, sd = lab[cols].mean(), lab[cols].std()
         X = np.c_[np.ones(len(lab)), (lab[cols] - mu) / sd]
@@ -217,7 +219,8 @@ def main():
                     d, th = fit(k[k.tune], tune[tune.mic.isin(ms)], idea)
                     part = test[test.mic.isin(ms)]
                     pred[part.index] = count(k, part.row.values, d, idea, th)
-                    used.update({m: f"jump>={d}" + (f", {idea[0]} {'>=' if idea[1] == 'ge' else '<'} {th:.4g}" if idea else "") for m in ms})
+                    used.update({m: f"jump>={d}" + (f", {idea[0]} {'>=' if idea[1] == 'ge' else '<'} {th:.4g}" if idea else "")
+                                 for m in ms})
             preds[b, name] = pred
             results.append(score(b, "all", name, test.digits_correct.values, pred.values, settings=""))
             for m in MICS:
@@ -225,7 +228,8 @@ def main():
                 results.append(score(b, m, name, test.digits_correct[i].values, pred[i].values, settings=used.get(m, "")))
     # X with settings borrowed from A, B, C (lab mic), so all of its lab clips are a fair test.
     lab_fit = [fit(clicks[(clicks.safe_brand == b) & (clicks.mic == "lab_condenser") & clicks.tune],
-                   clips[(clips.safe_brand == b) & (clips.mic == "lab_condenser") & clips.tune], IDEAS["tail: UNtailed count"]) for b in "ABC"]
+                   clips[(clips.safe_brand == b) & (clips.mic == "lab_condenser") & clips.tune],
+                   IDEAS["tail: UNtailed count"]) for b in "ABC"]
     d, th = np.median([z[0] for z in lab_fit]), np.median([z[1] for z in lab_fit])
     xl = clips[(clips.safe_brand == "X") & (clips.mic == "lab_condenser")]
     xp = count(clicks[clicks.safe_brand == "X"], xl.row.values, d, IDEAS["tail: UNtailed count"], th)
@@ -238,14 +242,20 @@ def main():
         print(f"== Test half, mic: {m}  (exact / within one / correlation)")
         q = res[res.mic == m]
         cell = q.apply(lambda r: f"{r.exact:.2f} / {r.within_one:.2f} / {r.correlation:.2f}", axis=1)
-        print(q.assign(cell=cell).pivot(index="idea", columns="brand", values="cell").reindex(q.idea.unique()).fillna("").to_string())
-    print(q.groupby("brand").test_clips.max().to_dict(), "phone test clips;", res[(res.brand == "X") & res.idea.str.contains("UN|commonest")][["mic", "idea", "test_clips", "exact", "exact_low95", "exact_high95"]].round(2).to_string())
-    print("settings\n", res[res.idea.str.contains("UNtailed") & (res.mic != "all")][["brand", "mic", "settings"]].to_string())
+        print(q.assign(cell=cell).pivot(index="idea", columns="brand", values="cell")
+              .reindex(q.idea.unique()).fillna("").to_string())
+    print(q.groupby("brand").test_clips.max().to_dict(), "phone test clips;",
+          res[(res.brand == "X") & res.idea.str.contains("UN|commonest")]
+          [["mic", "idea", "test_clips", "exact", "exact_low95", "exact_high95"]].round(2).to_string())
+    print("settings\n", res[res.idea.str.contains("UNtailed") & (res.mic != "all")]
+          [["brand", "mic", "settings"]].to_string())
 
     name = "tail: UNtailed count"
     t = pd.concat([clips.loc[preds[b, name].index].assign(p=preds[b, name]) for b in "ABC"])
-    t = t[t.mic == "lab_condenser"].assign(miss=lambda z: z.p != z.digits_correct, far=lambda z: abs(z.p - z.digits_correct) > 1)
-    print("== Lab mic, untailed rule: mismatch by technician\n", t.groupby(["safe_brand", "technician"])[["miss", "far"]].agg(["mean", "count"]).round(3).to_string(),
+    t = t[t.mic == "lab_condenser"].assign(miss=lambda z: z.p != z.digits_correct,
+                                           far=lambda z: abs(z.p - z.digits_correct) > 1)
+    print("== Lab mic, untailed rule: mismatch by technician\n",
+          t.groupby(["safe_brand", "technician"])[["miss", "far"]].agg(["mean", "count"]).round(3).to_string(),
           "\n", t.groupby("technician")[["miss", "far"]].mean().round(3).to_string())
 
     demo = pd.DataFrame(measure(read("train", "train_000162"), "C", "lab_condenser"))
@@ -267,7 +277,8 @@ def draw(demo, clips, preds, name, xl, xp, res):
     w, s = fig.add_subplot(grid[0, :]), fig.add_subplot(grid[1, :])
     w.plot(np.arange(len(a)) / FS, a, color="#2a78d6", lw=.6)
     for k, r in demo.iterrows():
-        w.text(r.time, .56, f"{k + 1}\n{'6.8 kHz tail' if r.tail_db >= 5 else 'no tail'}", ha="center", va="bottom", fontweight="bold")
+        w.text(r.time, .56, f"{k + 1}\n{'6.8 kHz tail' if r.tail_db >= 5 else 'no tail'}", ha="center", va="bottom",
+               fontweight="bold")
         w.axvline(r.time, color="#898781", lw=.8, ls=":")
         s.text(r.time - .006, 7.5, str(k + 1), ha="right", va="center", fontweight="bold")
         if r.tail_db >= 5:
@@ -277,7 +288,8 @@ def draw(demo, clips, preds, name, xl, xp, res):
     w.spines[["top", "right"]].set_visible(False)
     F = np.lib.stride_tricks.sliding_window_view(a, 256)[::32] * np.hanning(256)
     P = 10 * np.log10(abs(np.fft.rfft(F, 512)) ** 2 + 1e-12)
-    im = s.imshow((P - np.median(P, 0)).T, origin="lower", aspect="auto", extent=(.008, 1.242, 0, 8), vmin=3, vmax=35, cmap=blues)
+    im = s.imshow((P - np.median(P, 0)).T, origin="lower", aspect="auto", extent=(.008, 1.242, 0, 8), vmin=3, vmax=35,
+                  cmap=blues)
     s.set(xlim=(0, 1.25), xlabel="Time (seconds)", ylabel="Frequency (kHz)")
     fig.colorbar(im, ax=s, label="dB above clip's own background", pad=.01)
     for j, b in enumerate("ABCX"):

@@ -101,12 +101,14 @@ def main():
     new = [f"{k}:{b}" for k in ("new", "new60") for b in "ABC"]
     with ProcessPoolExecutor(max(1, min(12, (os.cpu_count() or 2) - 4))) as ex:
         t0 = time.time()
-        tune = run(ex, [(p, "tune", "bayes", f, s, b, False) for p in pools + new[3:] for f in FLOORS for s, b in STYLES], 60, 1)
+        tune = run(ex, [(p, "tune", "bayes", f, s, b, False) for p in pools + new[3:] for f in FLOORS for s, b in STYLES],
+                   60, 1)
         # One setting for known brands and one for new brands; both picked on tuning clips only.
         tune["kind"] = np.where(tune.pool.str.startswith("new"), "new brand", "known brand")
         t = tune.groupby(["kind", "style", "bonus", "floor"]).score.mean().unstack()
         print("== Tuning: mean score by floor\n", t.round(1).to_string())
-        best = {k: tune[tune.kind == k].groupby(["floor", "style", "bonus"]).score.mean().idxmax() for k in ("known brand", "new brand")}
+        best = {k: tune[tune.kind == k].groupby(["floor", "style", "bonus"]).score.mean().idxmax()
+                for k in ("known brand", "new brand")}
         print("chosen", best, f"{time.time() - t0:.0f}s")
         settings = []
         for p in pools + new + ["X"]:
@@ -118,7 +120,8 @@ def main():
         print(f"{time.time() - t0:.0f}s")
     out = []
     for (pool, method, one), g in res.groupby(["pool", "method", "one_mic"]):
-        out.append(dict(pool=pool, method=method, one_mic_per_safe=one, safes=len(g), score=g.score.mean(), score_pm=interval(g.score),
+        out.append(dict(pool=pool, method=method, one_mic_per_safe=one, safes=len(g), score=g.score.mean(),
+                        score_pm=interval(g.score),
                         open_rate=g.opened.mean(), open_pm=interval(g.opened.astype(float)), guesses_all=g.guesses.mean(),
                         guesses_if_opened=g[g.opened].guesses.mean(), ms_per_guess=g.ms.mean(), ms_worst_safe=g.ms.max()))
     out = pd.DataFrame(out)
@@ -130,11 +133,13 @@ def main():
                         ("new stand-ins", out[out.pool.str.startswith("new:")])):
             x = x[(x.method == method) & ~x.one_mic_per_safe]
             pm = lambda c: .5 * np.hypot(np.sqrt((k[c] ** 2).sum()) / 3, np.sqrt((x[c] ** 2).sum()) / len(x))  # noqa: E731
-            out.loc[len(out)] = dict(pool=f"MIX 50% ABC + 50% {name}", method=method, one_mic_per_safe=False, safes=k.safes.sum() + x.safes.sum(),
+            out.loc[len(out)] = dict(pool=f"MIX 50% ABC + 50% {name}", method=method, one_mic_per_safe=False,
+                                     safes=k.safes.sum() + x.safes.sum(),
                                      score=(k.score.mean() + x.score.mean()) / 2, score_pm=pm("score_pm"),
                                      open_rate=(k.open_rate.mean() + x.open_rate.mean()) / 2, open_pm=pm("open_pm"),
                                      guesses_all=(k.guesses_all.mean() + x.guesses_all.mean()) / 2, guesses_if_opened=np.nan,
-                                     ms_per_guess=max(k.ms_per_guess.max(), x.ms_per_guess.max()), ms_worst_safe=max(k.ms_worst_safe.max(), x.ms_worst_safe.max()))
+                                     ms_per_guess=max(k.ms_per_guess.max(), x.ms_per_guess.max()),
+                                     ms_worst_safe=max(k.ms_worst_safe.max(), x.ms_worst_safe.max()))
     out.round(3).to_csv(HERE / "sim_results.csv", index=False)
     print(out.round(2).to_string())
 

@@ -65,7 +65,8 @@ def patiently(ask, *args):
             trouble = e
         except (OSError, http.client.HTTPException, ValueError) as e:  # ValueError: a garbled reply
             trouble = e
-        print(f"\n{time.strftime('%H:%M:%S')} {trouble}. Trying again in {WAIT} s (Ctrl+C stops, and nothing is lost)", flush=True)
+        print(f"\n{time.strftime('%H:%M:%S')} {trouble}. Trying again in {WAIT} s (Ctrl+C stops, and nothing is lost)",
+              flush=True)
         time.sleep(WAIT)
 
 
@@ -146,7 +147,8 @@ def play_safe(run, safe, ears, log):
             b = brand if brand in FLOOR else "X"
             search = Search(ears.prior[b], ears.heard_as[b], FLOOR[b])
         search.update(code, p)
-        print(f"\rSafe {n} ({brand}): {search.used} guesses, likeliest code {search.codes.max():.0%} sure   ", end="", flush=True)
+        print(f"\rSafe {n} ({brand}): {search.used} guesses, likeliest code {search.codes.max():.0%} sure   ", end="",
+              flush=True)
     return None, MAX_GUESSES, marks(False, MAX_GUESSES, p @ np.arange(7))
 
 
@@ -167,13 +169,15 @@ def play(client, ears, folder, kind="practice", ask=input):
             code = last if safe["state"] == "opened" else None
             points = marks(bool(code), used, log.rows.get((n, last), {"p": np.eye(7)[0]})["p"] @ np.arange(7))
         score.append(points)
-        print(f"\nSafe {n} of {run.n_safes}: {f'code {code} on guess {used}' if code else 'not opened'}. Score so far about {np.mean(score):.1f}", end="")
+        result = f"code {code} on guess {used}" if code else "not opened"
+        print(f"\nSafe {n} of {run.n_safes}: {result}. Score so far about {np.mean(score):.1f}", end="")
         if code:
             exact, near, clips = accuracy(log, n, code)
             total += exact, near, clips
             print(f". The CNN was exactly right on {exact} of the {clips} clips before that, within one on {near}")
     patiently(run.resume)
-    (folder / f"run{run.id}_result.json").write_text(json.dumps(dict(kind=run.kind, state=run.state, score=run.score, safes=run.safes)))
+    result = dict(kind=run.kind, state=run.state, score=run.score, safes=run.safes)
+    (folder / f"run{run.id}_result.json").write_text(json.dumps(result))
     print(f"\nOpened {sum(s['state'] == 'opened' for s in run.safes)} of {run.n_safes}. Run is {run.state}, score {run.score}.")
     if total[2]:
         print(f"CNN on opened safes: {total[0] / total[2]:.0%} exact, {total[1] / total[2]:.0%} within one. {caveat}")
@@ -182,7 +186,8 @@ def play(client, ears, folder, kind="practice", ask=input):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--official", action="store_true", help="play an official run; asks you to confirm before starting one")
+    parser.add_argument("--official", action="store_true",
+                        help="play an official run; asks you to confirm before starting one")
     kind = "official" if parser.parse_args().official else "practice"
     ears = Ears()  # load the model first, so a missing file shows up before the token prompt
     if sys.platform == "win32":  # ask Windows not to fall asleep until this program ends; closing the lid still does it

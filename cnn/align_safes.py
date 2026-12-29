@@ -41,7 +41,8 @@ if __name__ == "__main__":
     P = play_safes.simulate.P
 
     def table(p, rows, pool):
-        return pd.DataFrame(p, columns=P).assign(pool=pool, recording_id=rows.recording_id.values, mic=rows.mic.values, label=rows.digits_correct.values)
+        return pd.DataFrame(p, columns=P).assign(pool=pool, recording_id=rows.recording_id.values, mic=rows.mic.values,
+                                                 label=rows.digits_correct.values)
 
     for b in "ABC":
         for pick in range(A.PICKS):
@@ -52,11 +53,13 @@ if __name__ == "__main__":
             parts.append(table(answers(f"X_shuffle0_{k}"), xs.iloc[t], "X"))
         pools[0] = pd.concat(parts)
     play_safes.simulate.HERE.mkdir(exist_ok=True)
-    joblib.dump(dict(table=pd.concat(pools, ignore_index=True), prior=old["prior"]), play_safes.simulate.HERE / "clip_probs.joblib")
+    joblib.dump(dict(table=pd.concat(pools, ignore_index=True), prior=old["prior"]),
+                play_safes.simulate.HERE / "clip_probs.joblib")
     with ProcessPoolExecutor(6) as ex:
         jobs = [(p, "report", "bayes", .03, "informative", 1.0, False) for p in ("new60:A", "new60:B", "new60:C", "X")]
         res = play_safes.simulate.run(ex, jobs, 500, 2)
-    out = res.groupby("pool").agg(score=("score", "mean"), score_pm=("score", play_safes.simulate.interval), open_rate=("opened", "mean")).round(2).reset_index()
+    out = res.groupby("pool").agg(score=("score", "mean"), score_pm=("score", play_safes.simulate.interval),
+                                  open_rate=("opened", "mean")).round(2).reset_index()
     out["pool"] = ["X 5-fold" if p == "X" else f"{p[-1]} after 60 clips" for p in out.pool]
     out.insert(0, "version", VERSION)
     path = T.HERE / "align_safes.csv"

@@ -56,7 +56,8 @@ def fit(name, k, threads, seed, recipe):
         brand, tails = C.with_firmware(L, brand), C.tails(L, specs, a)
     torch.manual_seed(seed)
     resume = out.with_suffix(".resume")
-    model = T.fit(T.Listener(facts=brand.shape[1]), specs, brand, y, a, EPOCHS, RATE, True, SLIP, checkpoint=resume, seed=seed, tails=tails)
+    model = T.fit(T.Listener(facts=brand.shape[1]), specs, brand, y, a, EPOCHS, RATE, True, SLIP, checkpoint=resume,
+                  seed=seed, tails=tails)
     np.save(out, T.predict(model, specs, brand, t))
     resume.unlink()
     print("done", name, k, "seed", seed, recipe, flush=True)

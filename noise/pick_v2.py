@@ -17,7 +17,8 @@ def main():
     cnn, models = N.cnn(d, [0]), {}
     for share in (0, .5, 1):  # of the CNN, the rest being trees
         models[share] = N.judge(d, *(share * c + (1 - share) * t for c, t in zip(cnn, d.trees)))
-        print(f"CNN share {share}: slip rates {dict(zip(d.names, models[share][2].round(3).tolist()))}, about {models[share][0].sum():.0f} wrong")
+        chance, _, rates = models[share]
+        print(f"CNN share {share}: slip rates {dict(zip(d.names, rates.round(3).tolist()))}, about {chance.sum():.0f} wrong")
     f1, real = N.forecast(d, models[0], models, LENGTHS)
     print("Real errors implied by version 1's score:", N.middle(real).round())
     k = f1[1].mean(0).argmax()

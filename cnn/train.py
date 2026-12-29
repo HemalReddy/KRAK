@@ -4,7 +4,8 @@
     python cnn/train.py augment --augment
     python cnn/train.py slip --augment --slip 0.03
 
-Later scripts look for these three names. Every version has a line in runs.csv, good or bad. Weights and probabilities go to .cache/.
+Later scripts look for these three names. Every version has a line in runs.csv, good or bad.
+Weights and probabilities go to .cache/.
 """
 import argparse
 import time
@@ -136,8 +137,16 @@ def targets(y, slip):
     return t
 
 
-def fit(model, specs, brand, y, rows, epochs, rate, use_augment=False, slip=0., weight=None, checkpoint=None, shift=None, room=None, seed=SEED, tails=None):
-    """shift: bands to slide each clip by, see align(). room: how far each clip may slide in time. tails: click-free background to mix in. weight: how often each row is drawn, relative to the others. checkpoint: file to save to and resume from."""
+def fit(model, specs, brand, y, rows, epochs, rate, use_augment=False, slip=0., weight=None, checkpoint=None, shift=None,
+        room=None, seed=SEED, tails=None):
+    """Train on these rows.
+
+    weight       how often each row is drawn, relative to the others
+    checkpoint   file to save to after every epoch, and to resume from
+    shift        bands to slide each clip's pitch by, see align()
+    room         how far each clip may slide in time, see slide()
+    tails        click-free background to mix in, see mix()
+    """
     rng = np.random.default_rng(seed)
     torch.manual_seed(seed)
     steps = len(rows) // BATCH if len(rows) > BATCH else 1
@@ -151,7 +160,8 @@ def fit(model, specs, brand, y, rows, epochs, rate, use_augment=False, slip=0., 
         torch.set_rng_state(c["torch_rng"])  # same random numbers as if it had never stopped
     model.train()
     for e in range(first, epochs):
-        order, total, t0 = rng.permutation(rows) if weight is None else rng.choice(rows, len(rows), p=weight / weight.sum()), 0, time.time()
+        order = rng.permutation(rows) if weight is None else rng.choice(rows, len(rows), p=weight / weight.sum())
+        total, t0 = 0, time.time()
         for s in range(steps):
             i = np.sort(order[s * BATCH:(s + 1) * BATCH])
             x = to_float(specs, i)
@@ -171,7 +181,8 @@ def fit(model, specs, brand, y, rows, epochs, rate, use_augment=False, slip=0., 
         if checkpoint:
             print(f"epoch {e + 1}: loss {total / steps:.3f}, {time.time() - t0:.0f} s", flush=True)
             part = checkpoint.with_suffix(".part")  # write aside first, so a crash can't spoil the last good save
-            torch.save(dict(model=model.state_dict(), opt=opt.state_dict(), plan=plan.state_dict(), rng=rng, epoch=e + 1, torch_rng=torch.get_rng_state()), part)
+            torch.save(dict(model=model.state_dict(), opt=opt.state_dict(), plan=plan.state_dict(), rng=rng, epoch=e + 1,
+                            torch_rng=torch.get_rng_state()), part)
             part.replace(checkpoint)
     return model
 
@@ -193,7 +204,8 @@ def score(p, y):
     d, conf = abs(p.argmax(1) - y), p.max(1)
     bins = np.minimum((conf * 10).astype(int), 9)
     gap = sum(abs(conf[bins == b].mean() - (d[bins == b] == 0).mean()) * (bins == b).mean() for b in np.unique(bins))
-    return dict(exact=(d == 0).mean(), within_one=(d <= 1).mean(), log_loss=-np.log(np.maximum(p[np.arange(len(y)), y], 1e-6)).mean(), confidence_gap=gap)
+    loss = -np.log(np.maximum(p[np.arange(len(y)), y], 1e-6)).mean()  # confident mistakes cost the most
+    return dict(exact=(d == 0).mean(), within_one=(d <= 1).mean(), log_loss=loss, confidence_gap=gap)
 
 
 def main():
@@ -214,7 +226,8 @@ def main():
     torch.save(model.state_dict(), CACHE / f"{a.name}.pt")
     np.save(CACHE / f"{a.name}_val.npy", p)
     resume.unlink()  # finished, so the partial save is no longer needed
-    row = dict(vars(a), seed=SEED, minutes=round((time.time() - t0) / 60, 1), **{k: round(float(v), 4) for k, v in score(p, y[va]).items()})
+    row = dict(vars(a), seed=SEED, minutes=round((time.time() - t0) / 60, 1),
+               **{k: round(float(v), 4) for k, v in score(p, y[va]).items()})
     table = pd.DataFrame([row])
     if (HERE / "runs.csv").exists():  # a version trained again replaces its old line
         old = pd.read_csv(HERE / "runs.csv")

@@ -46,17 +46,21 @@ def main():
     print(f"power {power:.3f}")
 
     S.HERE.mkdir(exist_ok=True)
-    table = pd.concat([pd.DataFrame(p[v], columns=S.P).assign(pool=[f"{v}:{b}" for b in B], recording_id=ids, mic=clips.mic.values, label=y)
+    table = pd.concat([pd.DataFrame(p[v], columns=S.P).assign(pool=[f"{v}:{b}" for b in B], recording_id=ids,
+                                                              mic=clips.mic.values, label=y)
                        for v in VERSIONS], ignore_index=True)
-    joblib.dump(dict(table=table, prior=joblib.load(T.CACHE / "clip_probs.joblib")["prior"], power=power), S.HERE / "clip_probs.joblib")
+    joblib.dump(dict(table=table, prior=joblib.load(T.CACHE / "clip_probs.joblib")["prior"], power=power),
+                S.HERE / "clip_probs.joblib")
     with ProcessPoolExecutor(5) as ex:
-        res = S.run(ex, [(f"{v}:{b}", "report", "bayes", .01, "informative", 1.0, False) for v in VERSIONS for b in "ABC"], SAFES, 4)
+        res = S.run(ex, [(f"{v}:{b}", "report", "bayes", .01, "informative", 1.0, False) for v in VERSIONS for b in "ABC"],
+                    SAFES, 4)
     res[["version", "brand"]] = res.pool.str.split(":", expand=True).values
     rows = []
     for v in VERSIONS:
         for b in ("all", *"ABC"):
             g, c = res[(res.version == v) & ((res.brand == b) | (b == "all"))], ~tune & ((B == b) | (b == "all"))
-            rows.append(dict(version=v, brand=b, marks=g.score.mean(), marks_pm=S.interval(g.score), opened=g.opened.mean(), **T.score(p[v][c], y[c])))
+            rows.append(dict(version=v, brand=b, marks=g.score.mean(), marks_pm=S.interval(g.score), opened=g.opened.mean(),
+                             **T.score(p[v][c], y[c])))
     out = pd.DataFrame(rows).round(4)
     out.to_csv(T.HERE / "average.csv", index=False)
     print(out.to_string())

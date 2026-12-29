@@ -22,7 +22,8 @@ import torch
 import train as T
 
 OUT, SEEDS, END = T.CACHE / "change", range(4), 128  # frame 128 is 1.02 s
-FACTS = pd.concat([pd.read_csv(T.HERE.parent / f"krak_dataset/{f}/labels.csv") for f in ("train", "brand_x_examples")]).set_index("recording_id")
+FACTS = pd.concat([pd.read_csv(T.HERE.parent / f"krak_dataset/{f}/labels.csv")
+                   for f in ("train", "brand_x_examples")]).set_index("recording_id")
 
 
 def tails(clips, specs, known):
@@ -33,7 +34,8 @@ def tails(clips, specs, known):
     rows = np.random.default_rng(0).permutation(known[~clips.recording_id.iloc[known].isin(late).values])
     rows = rows[np.argsort(clips.mic.values[rows], kind="stable")]
     parts = (torch.from_numpy(specs[i, :, :, END:END + 26]).float() / 50 - .2 for i in rows)
-    return torch.stack([(x - x.median(2, keepdim=True).values + T.QUIET).half() for x in parts])  # background at its usual level
+    # Every piece gets its background at the usual level.
+    return torch.stack([(x - x.median(2, keepdim=True).values + T.QUIET).half() for x in parts])
 
 
 def with_firmware(clips, brand):
@@ -51,7 +53,8 @@ def fit(name, seed, threads):
         rows = np.flatnonzero(clips.split == "train")
         torch.manual_seed(seed)
         model = T.fit(T.Listener(specs.shape[1], brand.shape[1]), specs, brand, y, rows, 12, 3e-3, True, .03,
-                      checkpoint=out.with_suffix(".resume"), seed=seed, tails=tails(clips, specs, rows) if name != "firmware" else None)
+                      checkpoint=out.with_suffix(".resume"), seed=seed,
+                      tails=tails(clips, specs, rows) if name != "firmware" else None)
         np.save(out.with_suffix(".npy"), T.predict(model, specs, brand, np.flatnonzero(clips.split == "validation")))
         torch.save(model.state_dict(), out)
         out.with_suffix(".resume").unlink()
@@ -74,19 +77,23 @@ def main():
                          **{k: clean & (kinds == k) for k in np.unique(kinds) if name == "long" and k != "A_phone"}).items():
         for version, p in (("current", old), (name, new)):
             for seed in SEEDS:
-                rows.append(dict(change=name, clips=group, version=version, model=f"seed {seed}", **T.score(p[seed][i], y[i])))
+                rows.append(dict(change=name, clips=group, version=version, model=f"seed {seed}",
+                                 **T.score(p[seed][i], y[i])))
             rows.append(dict(change=name, clips=group, version=version, model="average", **T.score(p.mean(0)[i], y[i])))
         t, n = y[i], np.arange(i.sum())
-        exact, loss = ((f(new.mean(0)[i]) * 1. - f(old.mean(0)[i])) for f in (lambda p: p.argmax(1) == t, lambda p: -np.log(p[n, t])))
+        exact, loss = ((f(new.mean(0)[i]) * 1. - f(old.mean(0)[i]))
+                       for f in (lambda p: p.argmax(1) == t, lambda p: -np.log(p[n, t])))
         draws = rng.integers(0, len(n), (2000, len(n)))
         for what, d in (("exact", exact), ("log loss", loss)):
-            print(f"{group}: averages, {name} minus current, {what} {d.mean():+.4f}, 95% range {np.percentile(d[draws].mean(1), [2.5, 97.5]).round(4)}")
+            print(f"{group}: averages, {name} minus current, {what} {d.mean():+.4f}, 95% range",
+                  np.percentile(d[draws].mean(1), [2.5, 97.5]).round(4))
     res, path = pd.DataFrame(rows).astype({"log_loss": float}).round(4), T.HERE / "change.csv"
     if path.exists():
         res = pd.concat([pd.read_csv(path).query("change != @name"), res])
     res.to_csv(path, index=False)
     res = res[res.change == name].assign(kind=lambda d: np.where(d.model == "average", "average", "single"))
-    print(res.groupby(["clips", "kind", "version"], sort=False)[["exact", "within_one", "log_loss"]].agg(["mean", "std"]).round(4).to_string())
+    print(res.groupby(["clips", "kind", "version"],
+                      sort=False)[["exact", "within_one", "log_loss"]].agg(["mean", "std"]).round(4).to_string())
 
 
 if __name__ == "__main__":

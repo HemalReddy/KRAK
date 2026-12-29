@@ -40,7 +40,8 @@ def check():
     assert all(torch.equal(torch.roll(a, int(d), 2), b) for a, b, d in zip(x, y, steps))
     # Test the farthest slide each clip could ever get, not just the ones drawn here.
     cut = (first - far[:, 0] < 0) | (last + far[:, 1] > x.shape[3] - 1)
-    print(f"moved {(steps != 0).mean():.0%} of clips, {abs(steps).mean() * 8:.0f} ms on average; clicks that could be cut off: {cut.sum()}")
+    print(f"moved {(steps != 0).mean():.0%} of clips, {abs(steps).mean() * 8:.0f} ms on average; "
+          f"clicks that could be cut off: {cut.sum()}")
     assert (steps != 0).mean() > .8 and not cut.any()
 
 
@@ -54,7 +55,8 @@ def run(move, seed, threads):
     tr, va = (np.flatnonzero(clips.split == s) for s in ("train", "validation"))
     torch.manual_seed(seed)
     resume = OUT / f"{name}.resume"
-    model = T.fit(T.Listener(), specs, brand, y, tr, EPOCHS, RATE, True, .03, checkpoint=resume, room=room() if move else None, seed=seed)
+    model = T.fit(T.Listener(), specs, brand, y, tr, EPOCHS, RATE, True, .03, checkpoint=resume,
+                  room=room() if move else None, seed=seed)
     torch.save(model.state_dict(), OUT / f"{name}.pt")
     np.save(out, T.predict(model, specs, brand, va))
     resume.unlink()
@@ -78,7 +80,8 @@ def main():
     res = pd.DataFrame(rows).round(4)
     res.to_csv(T.HERE / "slide.csv", index=False)
     print(res[res.brand == "all"].to_string())
-    print(res.groupby(["brand", "version"])[["exact", "log_loss", "confidence_gap"]].agg(["mean", "std"]).round(4).to_string())
+    print(res.groupby(["brand", "version"])[["exact", "log_loss", "confidence_gap"]]
+          .agg(["mean", "std"]).round(4).to_string())
 
 
 if __name__ == "__main__":

@@ -76,7 +76,8 @@ def tune(version, hidden, few, test, name, threads, seed=0):
         shift = None
         if version != "plain":
             shift = shifts(specs, B, {**{b: known[B[known] == b] for b in np.unique(B[known])}, hidden: few})
-        model = E.fine_tune(torch.load(OUT / f"{version}_{hidden}{tag(seed)}.pt"), few, known, (specs, brand, y), dict(options, shift=shift, seed=seed))
+        model = E.fine_tune(torch.load(OUT / f"{version}_{hidden}{tag(seed)}.pt"), few, known, (specs, brand, y),
+                            dict(options, shift=shift, seed=seed))
         np.save(out, T.predict(model, specs, brand, test, shift))
     return np.load(out)
 
@@ -85,7 +86,7 @@ def tests(B, y, tr, va, xi):
     """(hidden brand, clips to learn from, clips to judge on, name) for every pick, and X five-fold."""
     jobs = []
     for b in "ABC":
-        for pick in range(PICKS):  # pick 0 is the 60 clips used yesterday
+        for pick in range(PICKS):  # pick 0 is the 60 clips used in evaluate.py
             few = np.random.default_rng(pick).choice(tr[B[tr] == b], E.FEW, replace=False)
             jobs.append((b, few, va[B[va] == b], f"pick{pick}"))
     for shuffle in range(SHUFFLES):
@@ -98,7 +99,8 @@ def main():
     workers, threads = int(sys.argv[1]), int(sys.argv[2])
     OUT.mkdir(exist_ok=True)
     pool = joblib.Parallel(workers)
-    pool(joblib.delayed(base)(v, b, threads) for v, b in [(v, b) for b in "ABC" for v in ("aligned", "plain")] + [("aligned", "X")])
+    pool(joblib.delayed(base)(v, b, threads)
+         for v, b in [(v, b) for b in "ABC" for v in ("aligned", "plain")] + [("aligned", "X")])
     clips, _, _, y = T.load()
     B = clips.safe_brand.values
     tr, va, xi = (np.flatnonzero(clips.split == s) for s in ("train", "validation", "X"))
@@ -112,7 +114,8 @@ def main():
     res = pd.DataFrame(rows).round(4)
     res.to_csv(T.HERE / "align.csv", index=False)
     print(res.to_string())
-    print(res.groupby(["brand", "version"])[["exact", "within_one", "log_loss", "confidence_gap"]].mean().round(3).to_string())
+    print(res.groupby(["brand", "version"])[["exact", "within_one", "log_loss", "confidence_gap"]]
+          .mean().round(3).to_string())
 
 
 if __name__ == "__main__":

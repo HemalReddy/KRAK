@@ -43,8 +43,8 @@ def fit(name, seed, threads):
     x = name == "x_base"
     clips, specs, facts, y, known, _, shift = data(["train"] if x else ["train", "validation"])
     torch.manual_seed(seed)
-    model = T.fit(T.Listener(4 if x else 2, 5), specs, facts, y, known, A.EPOCHS, A.RATE, **A.OPTIONS, tails=C.tails(clips, specs, known),
-                  shift=shift if x else None, checkpoint=out.with_suffix(".resume"), seed=seed)
+    model = T.fit(T.Listener(4 if x else 2, 5), specs, facts, y, known, A.EPOCHS, A.RATE, **A.OPTIONS, seed=seed,
+                  tails=C.tails(clips, specs, known), shift=shift if x else None, checkpoint=out.with_suffix(".resume"))
     torch.save(model.state_dict(), out)
     out.with_suffix(".resume").unlink()
     print("trained", name, seed, flush=True)
@@ -57,7 +57,8 @@ def finish():
     options = dict(A.OPTIONS, tails=C.tails(clips, specs, known), shift=shift)
     for seed in range(3):
         base = torch.load(OUT / f"x_base_{seed}.pt")
-        torch.save(E.fine_tune(base, few, known, (specs, facts, y), dict(options, seed=seed)).state_dict(), OUT / f"x_{seed}.pt")
+        torch.save(E.fine_tune(base, few, known, (specs, facts, y), dict(options, seed=seed)).state_dict(),
+                   OUT / f"x_{seed}.pt")
         model = T.Listener(4, 5)
         model.load_state_dict(base)
         answers.append(T.predict(model, specs, facts, held_out, shift))

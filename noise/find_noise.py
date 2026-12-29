@@ -53,7 +53,8 @@ def main():
     miss = p.argmax(1) != real
     for level in (.9, .95, .97):
         sure = p.max(1) >= level
-        print(f"== Model at least {level:.0%} sure: misses", {n: f"{miss[sure & (who == i)].mean():.1%} of {(sure & (who == i)).sum()}" for i, n in enumerate(names)})
+        print(f"== Model at least {level:.0%} sure: misses",
+              {n: f"{miss[sure & (who == i)].mean():.1%} of {(sure & (who == i)).sum()}" for i, n in enumerate(names)})
     rng, boot = np.random.default_rng(0), []
     for _ in range(30):
         i = rng.integers(0, len(real), len(real))
@@ -68,9 +69,11 @@ def main():
     # X: probabilities from models that did not see that clip. Too few clips to calibrate or test.
     x = joblib.load(ROOT / "search/clip_probs.joblib")["table"].query("pool == 'X'")
     tech = pd.read_csv(ROOT / "krak_dataset/brand_x_examples/labels.csv").set_index("recording_id").technician[x.recording_id]
-    right, slip = label_odds(x[[f"p{t}" for t in range(7)]].values, x.label.values, np.searchsorted(names, tech), keep["rates"], keep["sharpen"])
+    right, slip = label_odds(x[[f"p{t}" for t in range(7)]].values, x.label.values, np.searchsorted(names, tech),
+                             keep["rates"], keep["sharpen"])
     cx = slip / (right + slip)
-    print("== X clips above the cutoff:", x.recording_id[cx >= np.sort(chance)[-k]].tolist(), "highest chance", cx.max().round(2))
+    print("== X clips above the cutoff:", x.recording_id[cx >= np.sort(chance)[-k]].tolist(), "highest chance",
+          cx.max().round(2))
 
 
 if __name__ == "__main__":

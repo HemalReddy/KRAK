@@ -50,9 +50,9 @@ def check_clips(folder, info):
 
 
 def count(folder, info):
-    """The CNNs' likeliest count for every clip."""
+    """The CNNs' likeliest count for every clip, in the order of info.csv."""
     ears, ticks = Ears(), {}
-    for name in sorted(info):
+    for name in info:
         try:
             ticks[name] = int(ears.hear((folder / name).read_bytes(), info[name]).argmax())
         except (Exception, SystemExit) as e:  # Ears stops the program itself if a clip has the wrong shape

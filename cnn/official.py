@@ -4,10 +4,11 @@
     python cnn/official.py X 3 5       X's CNNs; workers, threads each. Run again to carry on after a stop
     python cnn/official.py ABC 4 4     the CNNs for A, B and C
     python cnn/official.py simulate X 8     marks in simulated safes, from the answers above
+    python cnn/official.py final 4 4        CNNs for play.py --models weights_run1, from all of run 1
 
 Needs play_logs/ from the run, which is not in git. Once a safe is open its code is known, and so is the
 true count of every guess on it. The rules don't mention learning from these recordings, and SUTT hasn't
-been asked, so nothing here touches weights/.
+been asked, so nothing here touches weights/, which play.py uses unless told otherwise.
 
 A fifth of the safes per brand is held out, chosen before any training. A recording that was also played
 in a held-out safe is never trained on. Each version changes one thing from the one before:
@@ -23,8 +24,13 @@ impossible because the safe stayed shut. The main measure is log loss, with rang
 
 Result for X (official_X.csv): every version beats today's CNNs on the held-out safes, and "joint" is best:
 74.3 -> 80.8% exact, log loss 0.650 -> 0.502, and about 6 more marks per X safe in the simulator.
+Result for A, B and C (official_ABC.csv): a small gain, clear only on the 2,999 validation clips: 79.7 ->
+80.5% exact, log loss 0.537 -> 0.518. On the held-out safes it could be chance: 79.3 -> 79.9%.
+The final CNNs are "joint" for X and "abc" with the validation clips too, as in weights/. They learnt from
+every recording of run 1, held-out safes included, so nothing here can measure them.
 """
 import json
+import shutil
 import sys
 
 import joblib
@@ -57,7 +63,8 @@ def make_data():
     d = d.rename(columns={"true": "digits_correct"}).assign(recording_id=[f"safe{s}_{c}" for s, c in zip(d.safe, d.code)])
     clips, specs, _, _ = T.load()
     clips["firmware"] = C.FACTS.firmware[clips.recording_id].values
-    both = pd.concat([clips, d], ignore_index=True)[["recording_id", "safe_brand", "firmware", "mic", "digits_correct", "split", "safe"]]
+    columns = ["recording_id", "safe_brand", "firmware", "mic", "digits_correct", "split", "safe"]
+    both = pd.concat([clips, d], ignore_index=True)[columns]
     both["firmware"] = both.firmware.astype(float)
     OUT.mkdir(exist_ok=True)
     pictures = np.lib.format.open_memmap(OUT / "specs.npy", "w+", np.uint8, (len(both), *specs.shape[1:]))
@@ -78,11 +85,12 @@ def load():
     return clips, specs, facts.astype("float32"), clips.digits_correct.values
 
 
-def parts(clips):
-    """Rows of the dataset's training clips, of X to learn from, and of A, B and C from the run."""
+def parts(clips, final=False):
+    """Rows of the dataset's training clips, of X to learn from, and the extra ones of A, B and C."""
     B, split = clips.safe_brand.values, clips.split.values
-    x = np.flatnonzero((B == "X") & np.isin(split, ["X", "official"]))
-    return np.flatnonzero(split == "train"), x, np.flatnonzero((B != "X") & (split == "official"))
+    run = ["official", "official held out"] if final else ["official"]
+    x = np.flatnonzero((B == "X") & np.isin(split, ["X", *run]))
+    return np.flatnonzero(split == "train"), x, np.flatnonzero((B != "X") & np.isin(split, run + ["validation"] * final))
 
 
 def x_shift(clips, specs, known):
@@ -90,13 +98,13 @@ def x_shift(clips, specs, known):
     return A.shifts(specs, B, {**{b: known[B[known] == b] for b in "ABC"}, "X": np.flatnonzero(clips.split == "X")})
 
 
-def fit(version, seed, threads):
-    out = OUT / f"{version}_{seed}.pt"
+def fit(version, seed, threads, final=False):
+    out = (OUT / "final" if final else OUT) / f"{version}_{seed}.pt"
     if out.exists():
         return
     torch.set_num_threads(threads)
     clips, specs, facts, y = load()
-    known, x, abc = parts(clips)
+    known, x, abc = parts(clips, final)
     options = dict(A.OPTIONS, tails=C.tails(clips, specs, known), seed=seed, checkpoint=out.with_suffix(".resume"))
     if version in ("tuned", "joint"):
         options["shift"] = x_shift(clips, specs, known)
@@ -143,8 +151,10 @@ def compare(old, new, y, unit):
     sums = pd.DataFrame(gain).assign(n=1).groupby(np.asarray(unit)).sum().values
     draws = sums[np.random.default_rng(0).integers(0, len(sums), (4000, len(sums)))].sum(1)
     low, high = np.percentile(draws[:, :2] / draws[:, 2:], [2.5, 97.5], axis=0)
-    names = ("exact_gain", "loss_gain")
-    return {k: v for i, m in enumerate(names) for k, v in ((m, gain[:, i].mean()), (f"{m}_low", low[i]), (f"{m}_high", high[i]))}
+    out = {}
+    for i, name in enumerate(("exact_gain", "loss_gain")):
+        out |= {name: gain[:, i].mean(), f"{name}_low": low[i], f"{name}_high": high[i]}
+    return out
 
 
 def judge(kind):
@@ -167,7 +177,8 @@ def judge(kind):
             (C.FACTS.technician[clips.recording_id[sets["validation"]]] != "trainee_03").values]
         both = np.r_[known, abc]
         versions = {"current": ([T.CACHE / f"change/both_{s}.pt" for s in range(4)], None, tables["prior"]),
-                    "abc": ([OUT / f"abc_{s}.pt" for s in range(4)], None, {b: counts(y[both][B[both] == b]) for b in "ABC"})}
+                    "abc": ([OUT / f"abc_{s}.pt" for s in range(4)], None,
+                            {b: counts(y[both][B[both] == b]) for b in "ABC"})}
     rows, kept = [], []
     for name, i in sets.items():
         said = {}
@@ -190,6 +201,21 @@ def judge(kind):
     res.to_csv(T.HERE / f"official_{kind}.csv", index=False)
     pd.concat(kept).to_pickle(OUT / f"answers_{kind}.pkl")
     print(res.to_string())
+
+
+def save_final():
+    """Lay the final CNNs out like weights/. heard_as stays: it only plans guesses, and hardly matters."""
+    folder, tables = ROOT / "weights_run1", json.loads((ROOT / "weights/tables.json").read_text())
+    clips, _, _, y = load()
+    known, x, abc = parts(clips, final=True)
+    both = np.r_[known, abc]
+    B = clips.safe_brand.values
+    tables["prior"] = {b: counts(y[both][B[both] == b]).tolist() for b in "ABC"} | {"X": counts(y[x]).tolist()}
+    folder.mkdir(exist_ok=True)
+    (folder / "tables.json").write_text(json.dumps(tables, indent=1))
+    for version, name in (("joint", "x"), ("abc", "abc")):
+        for s in range(SEEDS[version]):
+            shutil.copy(OUT / f"final/{version}_{s}.pt", folder / f"{name}_{s}.pt")
 
 
 def play(brand, versions, seed, share, n=40):
@@ -238,7 +264,8 @@ def simulate(kind, workers):
             for v in versions:
                 gain = got[v] - got.current
                 low, high = np.percentile(gain, [2.5, 97.5])
-                out.append(dict(brand=b, version=v, repeats=repeats, marks=got[v].mean(), gain=gain.mean(), low=low, high=high))
+                out.append(dict(brand=b, version=v, repeats=repeats, marks=got[v].mean(), gain=gain.mean(),
+                                low=low, high=high))
     print(pd.DataFrame(out).round(2).to_string())
 
 
@@ -248,6 +275,11 @@ if __name__ == "__main__":
         make_data()
     elif kind == "simulate":
         simulate(sys.argv[2], int(sys.argv[3]))
+    elif kind == "final":
+        (OUT / "final").mkdir(exist_ok=True)
+        jobs = [(v, s) for v in ("joint", "abc") for s in range(SEEDS[v])]
+        joblib.Parallel(int(sys.argv[2]))(joblib.delayed(fit)(*j, int(sys.argv[3]), final=True) for j in jobs)
+        save_final()
     else:
         jobs = [(v, s) for v in (("tuned", "joint", "plain") if kind == "X" else ("abc",)) for s in range(SEEDS[v])]
         joblib.Parallel(int(sys.argv[2]))(joblib.delayed(fit)(*j, int(sys.argv[3])) for j in jobs)

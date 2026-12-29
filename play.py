@@ -32,6 +32,8 @@ from client import DEFAULT_URL, KrakClient, KrakError, ask_token  # noqa: E402
 from search import MAX_GUESSES, Search, marks, shared_digits  # noqa: E402
 
 play_safes.simulate.HERE = T.CACHE / "both"  # how the averaged CNNs mishear, from average_test.py
+MODELS = "final"  # which CNNs hear A, B and C: "final" (trained on the validation clips too, see cnn/final.py) or "current"
+FILES = dict(current=("change/both", "x_both.pt"), final=("final/abc", "x_both.pt"))  # X keeps its models: final/x.pt did worse
 OFFICIAL_RUNS = 3  # the competition gives everyone this many
 WAIT = 30  # seconds between tries when the portal can't be reached, after the client's own six tries
 GAP = .14  # seconds to wait before each guess; the portal allows 8 a second
@@ -42,10 +44,11 @@ CAVEAT = "Practice X safes use clips the CNN has already learned, so an official
 class Ears:
     def __init__(self):
         # Several CNNs hear every clip, and their answers are averaged: four for A, B and C, three for X.
+        known, x = FILES[MODELS]
         self.models = [T.Listener(facts=5) for _ in range(4)]
         for s, m in enumerate(self.models):
-            m.load_state_dict(torch.load(T.CACHE / f"change/both_{s}.pt"))
-        x = torch.load(T.CACHE / "x_both.pt")  # these line up ring pitches, which suits X
+            m.load_state_dict(torch.load(T.CACHE / f"{known}_{s}.pt"))
+        x = torch.load(T.CACHE / x)  # these line up ring pitches, which suits X
         self.x_models, self.x_shift, self.x_channel = [T.Listener(4, 5) for _ in x["models"]], np.array([x["shift"]]), x["channel"].numpy()
         for m, state in zip(self.x_models, x["models"]):
             m.load_state_dict(state)
@@ -187,7 +190,7 @@ def play(client, ears, folder, kind="practice", ask=input):
         raise SystemExit(f"This is not a run of the {kind} kind. Stopping without guessing.")
     caveat = CAVEAT if kind == "practice" else ""
     log, sim = Log(folder / f"run{run.id}.jsonl"), play_safes.simulate.load()
-    print(f"{kind.capitalize()} run {run.id}: {run.n_safes} safes. {caveat}")
+    print(f"{kind.capitalize()} run {run.id}: {run.n_safes} safes, heard by the {MODELS} CNNs. {caveat}")
     total, score = np.zeros(3, int), []
     for safe in run.safes:
         n = safe["safe_no"]

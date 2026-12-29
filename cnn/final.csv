@@ -1,0 +1,17 @@
+clips,brand,version,n,exact,within_one,log_loss,confidence_gap
+technicians,all,current,2212,0.8201,0.9842,0.4976,0.0643
+technicians,all,final,2212,0.8264,0.9833,0.482,0.0602
+technicians,A,current,745,0.7745,0.9732,0.6085,0.0517
+technicians,A,final,745,0.7772,0.9732,0.5931,0.0509
+technicians,B,current,738,0.8482,0.9892,0.451,0.0824
+technicians,B,final,738,0.8496,0.9878,0.435,0.0723
+technicians,C,current,729,0.8381,0.9904,0.4315,0.0636
+technicians,C,final,729,0.8532,0.989,0.416,0.0631
+all,all,current,2999,0.8133,0.9843,0.5164,0.0565
+all,all,final,2999,0.8219,0.9847,0.499,0.0546
+all,A,current,1001,0.7622,0.976,0.632,0.0407
+all,A,final,1001,0.7732,0.979,0.6128,0.0461
+all,B,current,999,0.8458,0.988,0.465,0.0762
+all,B,final,999,0.8468,0.987,0.4501,0.0673
+all,C,current,999,0.8318,0.989,0.4521,0.057
+all,C,final,999,0.8458,0.988,0.4339,0.0547

@@ -5,12 +5,15 @@
 
 Everything is fixed in advance: the "both" recipe from change_test.py, 12 epochs, seeds 0 to 3 for A, B
 and C, and seeds 0 to 2 with ring pitches lined up for X, fine-tuned on X's 60 clips as in tune_x.py.
-play.py uses these if its MODELS setting is "final". The models before stay where they were.
+play.py uses the ones for A, B and C if its MODELS setting is "final". The models before stay where they were.
 
 The rule, also fixed before looking: use the final models unless they are clearly worse on the test clips
 labelled by the technicians, meaning that the whole 95% range of their extra log loss is above zero.
 Nothing may be tuned on the answer. The test clips were used before for the baseline, and the Noise
 models in noise/ trained on them. No model that plays safes ever did.
+
+Result: better on the test clips, so used for A, B and C. But X's five-fold check got worse than in
+align_average.csv (80.6 -> 72.8% exact), so play.py keeps the X models it had.
 """
 import sys
 
@@ -54,11 +57,11 @@ def fit(name, seed, threads):
     print("trained", name, seed, flush=True)
 
 
-def x_fold(k, seed, threads):
+def x_fold(shuffle, k, seed, threads):
     """X five-fold, as in align_average.py: learn X from 48 of its clips, answer for the other 12."""
     torch.set_num_threads(threads)
     clips, specs, facts, y, known, xs = data()
-    few, test = [xs[i] for i in list(A.StratifiedKFold(5, shuffle=True, random_state=0).split(xs, y[xs]))[k]]
+    few, test = [xs[i] for i in list(A.StratifiedKFold(5, shuffle=True, random_state=shuffle).split(xs, y[xs]))[k]]
     shift = ring_shift(clips, specs, known, few)
     options = dict(A.OPTIONS, tails=C.tails(clips, specs, known), shift=shift, seed=seed)
     model = E.fine_tune(torch.load(OUT / f"x_base_{seed}.pt"), few, known, (specs, facts, y), options)
@@ -71,9 +74,10 @@ def train(workers, threads):
     pool(joblib.delayed(fit)(*job, threads) for job in JOBS)
     if not (OUT / "x.pt").exists():
         tune_x.teach([OUT / f"x_base_{s}.pt" for s in range(3)], ("train", "validation"), OUT / "x.pt")
-    got = pool(joblib.delayed(x_fold)(k, s, threads) for k in range(5) for s in range(3))
-    p = np.concatenate([np.mean([got[3 * k + s][0] for s in range(3)], 0) for k in range(5)])
-    print("X five-fold, only to see that nothing broke:", T.score(p, np.concatenate([got[3 * k][1] for k in range(5)])))
+    for shuffle in range(A.SHUFFLES):
+        got = pool(joblib.delayed(x_fold)(shuffle, k, s, threads) for k in range(5) for s in range(3))
+        p = np.concatenate([np.mean([got[3 * k + s][0] for s in range(3)], 0) for k in range(5)])
+        print("X five-fold, only to see that nothing broke:", T.score(p, np.concatenate([got[3 * k][1] for k in range(5)])))
 
 
 def check():

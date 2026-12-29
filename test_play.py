@@ -3,8 +3,8 @@
     python test_play.py          5 practice safes at real speed
     python test_play.py 200      an official run of 200 safes, without the waiting
 
-The pretend portal answers with validation clips, which the CNN never trained on. X safes are only
-there to check that X works: their clips are the 60 the CNN learnt X from, so ignore the score.
+This tests the program, so ignore the score: the pretend portal answers with validation clips and
+X's 60 clips, and the final CNNs have trained on both.
 """
 import base64
 import functools

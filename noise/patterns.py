@@ -14,30 +14,26 @@ import numpy as np
 import pandas as pd
 from scipy.stats import beta, chi2, norm
 
-import find_noise as N
-from cnn_folds import folds, saved
-from pick_v2 import V1_SCORE, chances, recall, unslip
+import forecast as N
+from forecast import rate
+from pick_v4 import compare
 
-SEEDS, TOP = (0, 1), 10
+TOP = 10
 
 
 def load(also=()):
     """One row per clip: its facts, and how well "right" and "one off" explain the label."""
-    d = joblib.load(N.HERE / "fold_probs.joblib")
-    L = pd.read_csv(N.ROOT / "krak_dataset/train/labels.csv").set_index("recording_id").loc[d["ids"]]
-    p = np.zeros((len(L), 7))
-    for k, (_, t) in enumerate(folds()[1]):
-        p[t] = np.mean([np.load(saved("original", k, s)) for s in SEEDS], 0)
-    y = L.digits_correct.values
+    d = N.load()
+    L, y = d.L, d.y
     group = L[["safe_brand", "mic", *also]].astype(str).agg(" ".join, axis=1).values
-    p = N.calibrate(unslip(p), y, group)
-    q = N.power(p, N.fit_rates(p, y, np.unique(L.technician, return_inverse=True)[1])[1])
+    p = N.calibrate(N.cnn(d, [0, 1])[0], y, group)
+    q = N.power(p, N.fit_rates(p, y, d.who)[1])
     i = np.arange(len(L))
     L["right"], L["slip"] = q[i, y], (q @ N.SLIP)[i, y]
     pad = np.pad(q, ((0, 0), (1, 1)))
     L["up"], L["down"] = pad[i, y], pad[i, y + 2]  # the truth is one below, or one above, the label
     L["heard"], L["sure"], L["off"] = q.argmax(1), q.max(1), y - q.argmax(1)
-    L["trainee"] = L.technician == "trainee_03"
+    L["trainee"] = d.trainee
 
     f = joblib.load(N.ROOT / "baseline/features_cache.joblib")
     m = f["mic"].set_index(f["labels"].recording_id).loc[L.index]
@@ -48,19 +44,6 @@ def load(also=()):
                         faintest=jumps.min(1)).items():
         L[name] = pd.qcut(v, 3, labels=["low", "mid", "high"]).astype(str)
     return L, q
-
-
-def rate(g):
-    """Slip rate that best explains a group's labels: where the slope of the likelihood is 0."""
-    right, slip = g.right.values, g.slip.values
-    low, high = 1e-5, .5
-    for _ in range(16):
-        r = (low + high) / 2
-        if ((slip - right) / (right + r * (slip - right))).sum() > 0:
-            low = r
-        else:
-            high = r
-    return r
 
 
 def fit(g, r):
@@ -96,48 +79,6 @@ def power(L, q, half, times, tries=200):
         t = pd.DataFrame(dict(room=room, right=q[i, y], slip=(q @ N.SLIP)[i, y]))
         found += uneven(t[half], "room") < .05 and uneven(t[~half], "room") < .05
     return found / tries
-
-
-def trainee_only(L):
-    """Forecast a list without the technicians, for several guesses of how often they slip.
-    Same method as pick_v2.py, but its planted errors are weighted to match each guess.
-    Returns every clip's chance of a slip (-1 for technicians) and the best length for each guess."""
-    d, parts = joblib.load(N.HERE / "fold_probs.joblib"), [t for _, t in folds()[1]]
-    y, z, some = d["labels"]["original"], d["labels"]["planted_like_real"], np.concatenate(parts[:3])
-    who, group = np.unique(L.technician, return_inverse=True)[1], (L.safe_brand + " " + L.mic).values
-    trainee, lengths = L.trainee.values, np.arange(100, 501, 10)
-
-    def judge(p, q):
-        chance, settings = chances(p, y, who, group)
-        return chance, chances(q, z[some], who[some], group[some], settings)[0]
-
-    def cnn(seeds):
-        p = np.zeros((len(y), 7))
-        for k, t in enumerate(parts):
-            p[t] = np.mean([np.load(saved("original", k, s)) for s in seeds], 0)
-        q = np.concatenate([np.mean([np.load(saved("planted_like_real", k, s)) for s in seeds], 0) for k in range(3)])
-        return judge(unslip(p), unslip(q))
-
-    v1, v2, both = judge(d["probs"]["original"], d["probs"]["planted_like_real"][some]), cnn([0]), cnn(SEEDS)
-    only = np.where(trainee, both[0], -1), np.where(trainee[some], both[1], -1)
-    bad, best = np.flatnonzero((z != y)[some]), {}
-    for slips in (0, .001, .003, .006):
-        w = np.array([.05 * trainee.sum(), slips * (~trainee).sum()])
-        rng, f1 = np.random.default_rng(0), []
-        for _ in range(500):
-            draw = rng.choice(bad, len(bad))
-            draws = [draw[trainee[some][draw]], draw[~trainee[some][draw]]]
-
-            def caught(model, n):
-                return w / w.sum() @ [recall(model[1][i], model[0], n) for i in draws]
-            errors = V1_SCORE * 598 / (2 * caught(v1, [598])[0] - V1_SCORE)
-            f1.append([2 * caught(m, n) * errors / (np.array(n) + errors) for m, n in ((v2, [440]), (only, lengths))])
-        old, new = np.concatenate([a for a, _ in f1]), np.stack([b for _, b in f1])
-        k = new.mean(0).argmax()
-        best[slips] = lengths[k]
-        print(f"  technicians slip {slips:.1%}: version 2 {np.percentile(old, [2.5, 50, 97.5]).round(3)} (really .439), trainee only"
-              f" {np.percentile(new[:, k], [2.5, 50, 97.5]).round(3)} with {lengths[k]} clips, gain {np.percentile(new[:, k] - old, [2.5, 50, 97.5]).round(3)}")
-    return only[0], best
 
 
 def main():
@@ -205,7 +146,7 @@ def main():
     for who, g in L[(L.sure >= .97) & L.heard.isin([0, 6])].groupby("technician"):
         k, n = (g.off.abs() == 1).sum(), len(g)
         print(f"  {who}: {k} of {n} labels are one off = {k / n:.2%} (95% range up to {beta.ppf(.975, k + 1, n - k):.2%})")
-    trainee_only(L)
+    compare(N.load())
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""Rank clips by how likely their label is wrong, and choose a cutoff.
+"""Version 1 of the Noise list: rank clips by how likely their label is wrong, with the trees.
 
     python noise/find_noise.py       writes noise/noise_v1.csv (needs fold_probs.joblib)
 
@@ -7,48 +7,11 @@ has about three times as many. So the question asked of every label is: how like
 of one here, given what the model heard and who labelled it? Hard clips (brand A on the phone)
 get spread-out probabilities, so they are not flagged just for being hard.
 """
-from pathlib import Path
-
 import joblib
 import numpy as np
 import pandas as pd
-from scipy.optimize import minimize, minimize_scalar
 
-HERE = Path(__file__).resolve().parent
-ROOT = HERE.parent
-# SLIP[t, y]: if the truth is t and the technician slips by one, how likely label y is.
-SLIP = np.diag(np.full(6, .5), 1) + np.diag(np.full(6, .5), -1)
-SLIP /= SLIP.sum(1, keepdims=True)
-
-
-def power(p, t):
-    q = p ** t
-    return q / q.sum(1, keepdims=True)
-
-
-def calibrate(p, y, group):
-    """Per brand and mic, soften or sharpen p so its confidence matches how often it is right."""
-    out = p.copy()
-    for g in np.unique(group):
-        i = np.flatnonzero(group == g)
-        loss = lambda t: -np.log(power(p[i], t)[np.arange(len(i)), y[i]]).mean()  # noqa: E731
-        out[i] = power(p[i], minimize_scalar(loss, bounds=(.3, 3), method="bounded").x)
-    return out
-
-
-def label_odds(p, y, who, rates, sharpen):
-    """Probability of the written label if it is right, and if it is a slip."""
-    q, i = power(p, sharpen), np.arange(len(y))
-    return (1 - rates[who]) * q[i, y], rates[who] * (q @ SLIP)[i, y]
-
-
-def fit_rates(p, y, who):
-    """Slip rate of each technician that best explains the labels."""
-    def loss(w):
-        right, slip = label_odds(p, y, who, 1 / (1 + np.exp(-w[:3])), np.exp(w[3]))
-        return -np.log(right + slip).mean()
-    w = minimize(loss, [-3, -3, -3, 0], method="Nelder-Mead", options=dict(fatol=1e-7, maxiter=1500)).x
-    return 1 / (1 + np.exp(-w[:3])), np.exp(w[3])
+from forecast import HERE, ROOT, calibrate, fit_rates, label_odds
 
 
 def best_cutoff(chance):

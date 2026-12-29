@@ -1,19 +1,30 @@
 """Version 4 of the Noise list: trainee_03 only, because the technicians hardly slip (see patterns.py).
 
-    python noise/pick_v4.py       writes noise/noise_v4.csv and prints the forecast
+    python noise/pick_v4.py       writes noise/noise_v4.csv and prints the forecast (needs cnn_folds.py, seeds 0 and 1)
 """
 import numpy as np
-import pandas as pd
 
-import find_noise as N
-from patterns import load, trainee_only
+import forecast as N
 
+LENGTHS = np.arange(100, 501, 10)
 TECHNICIANS_SLIP = .001  # measured where the CNN is sure of 0 or 6: 3 of 2,771 labels
 
-L, _ = load()
-chance, best = trainee_only(L)
-flagged = L.iloc[np.argsort(-chance)[:best[TECHNICIANS_SLIP]]]
-assert flagged.index.is_unique and flagged.trainee.all()
-flagged.index.to_series().to_csv(N.HERE / "noise_v4.csv", index=False, header=["recording_id"])
-print(f"Wrote {len(flagged)} IDs;", ", ".join(f"{flagged.index.isin(pd.read_csv(N.HERE / f'noise_v{v}.csv').recording_id).sum()} also in version {v}" for v in (1, 2, 3)))
-print("By brand", flagged.safe_brand.value_counts().to_dict(), "by mic", flagged.mic.value_counts().to_dict())
+
+def compare(d):
+    """Forecast for several guesses of how often the technicians slip. Returns the ranking and the best lengths."""
+    trees, v2, both = N.judge(d, *d.trees), N.judge(d, *N.cnn(d, [0])), N.judge(d, *N.cnn(d, [0, 1]))
+    models, best = {"version 2": v2, "trainee only": N.trainee_only(d, both)}, {}
+    for slips in (0, .001, .003, .006):
+        f1, _ = N.forecast(d, trees, models, LENGTHS, slips, tries=500)
+        old, new = f1["version 2"][:, LENGTHS == 440][:, 0], f1["trainee only"]
+        k = new.mean(0).argmax()
+        best[slips] = LENGTHS[k]
+        print(f"  technicians slip {slips:.1%}: version 2 {N.middle(old)} (really .439), trainee only"
+              f" {N.middle(new[:, k])} with {LENGTHS[k]} clips, gain {N.middle(new[:, k] - old)}")
+    return models["trainee only"][0], best
+
+
+if __name__ == "__main__":
+    d = N.load()
+    chance, best = compare(d)
+    N.write(d, 4, chance, best[TECHNICIANS_SLIP])

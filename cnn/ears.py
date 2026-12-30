@@ -12,7 +12,7 @@ import train as T
 
 class Ears:
     def __init__(self, folder="weights"):
-        """weights/ is made by train_player.py, weights_run1/ by official.py."""
+        """weights/ is made by train_player.py, weights_run1/ by official.py, weights_run2/ by official2.py."""
         self.name, folder = folder, T.HERE.parent / folder
         # Several CNNs hear every clip, and their answers are averaged: four for A, B and C, three for X.
         self.models = [T.Listener(2, 5) for _ in range(4)]

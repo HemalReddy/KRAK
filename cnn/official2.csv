@@ -1,0 +1,77 @@
+clips,by,group,models,n,exact,within_one,log_loss,confidence_gap,exact_gain,exact_gain_low,exact_gain_high,loss_gain,loss_gain_low,loss_gain_high
+only in run 2,all,all,weights_run1,1027,0.813,0.9825,0.5164,0.0549,0.0,0.0,0.0,0.0,0.0,0.0
+only in run 2,all,all,with run 2,1027,0.8101,0.9864,0.51,0.0616,-0.0029,-0.0157,0.01,-0.0064,-0.0149,0.0019
+only in run 2,brand,A,weights_run1,193,0.7565,0.9637,0.6586,0.0964,0.0,0.0,0.0,0.0,0.0,0.0
+only in run 2,brand,A,with run 2,193,0.7617,0.9741,0.6571,0.074,0.0052,-0.038,0.0464,-0.0015,-0.0152,0.0117
+only in run 2,brand,B,weights_run1,165,0.8485,0.9818,0.4357,0.0745,0.0,0.0,0.0,0.0,0.0,0.0
+only in run 2,brand,B,with run 2,165,0.8727,0.9939,0.4289,0.0917,0.0242,0.0061,0.0429,-0.0068,-0.0135,0.002
+only in run 2,brand,C,weights_run1,159,0.8428,0.9937,0.4183,0.0635,0.0,0.0,0.0,0.0,0.0,0.0
+only in run 2,brand,C,with run 2,159,0.8491,0.9937,0.4172,0.0564,0.0063,-0.0127,0.0268,-0.0011,-0.0172,0.0182
+only in run 2,brand,X,weights_run1,510,0.8137,0.9863,0.5193,0.0666,0.0,0.0,0.0,0.0,0.0,0.0
+only in run 2,brand,X,with run 2,510,0.7961,0.9863,0.5095,0.0626,-0.0176,-0.0318,-0.0038,-0.0098,-0.0244,0.0053
+only in run 2,"A, B and C","A, B and C",weights_run1,517,0.8124,0.9787,0.5136,0.0671,0.0,0.0,0.0,0.0,0.0,0.0
+only in run 2,"A, B and C","A, B and C",with run 2,517,0.824,0.9865,0.5105,0.0638,0.0116,-0.0078,0.0301,-0.0031,-0.0105,0.0052
+only in run 2,"A, B and C",X,weights_run1,510,0.8137,0.9863,0.5193,0.0666,0.0,0.0,0.0,0.0,0.0,0.0
+only in run 2,"A, B and C",X,with run 2,510,0.7961,0.9863,0.5095,0.0626,-0.0176,-0.0318,-0.0038,-0.0098,-0.0244,0.0053
+only in run 2,brand and mic,A contact_piezo,weights_run1,54,0.7778,0.9815,0.5551,0.1222,0.0,0.0,0.0,0.0,0.0,0.0
+only in run 2,brand and mic,A contact_piezo,with run 2,54,0.7778,0.9815,0.5645,0.1408,0.0,-0.0448,0.0556,0.0094,-0.0125,0.0303
+only in run 2,brand and mic,A lab_condenser,weights_run1,73,0.8904,0.9589,0.5241,0.1534,0.0,0.0,0.0,0.0,0.0,0.0
+only in run 2,brand and mic,A lab_condenser,with run 2,73,0.8767,0.9726,0.5236,0.1207,-0.0137,-0.0755,0.0274,-0.0005,-0.0328,0.0219
+only in run 2,brand and mic,A phone,weights_run1,66,0.5909,0.9545,0.892,0.1022,0.0,0.0,0.0,0.0,0.0,0.0
+only in run 2,brand and mic,A phone,with run 2,66,0.6212,0.9697,0.8806,0.0783,0.0303,-0.0364,0.0889,-0.0114,-0.0538,0.0205
+only in run 2,brand and mic,B contact_piezo,weights_run1,60,0.8333,0.9667,0.5564,0.106,0.0,0.0,0.0,0.0,0.0,0.0
+only in run 2,brand and mic,B contact_piezo,with run 2,60,0.8333,0.9833,0.5457,0.0957,0.0,0.0,0.0,-0.0107,-0.0419,0.0155
+only in run 2,brand and mic,B lab_condenser,weights_run1,48,0.9167,1.0,0.2068,0.0802,0.0,0.0,0.0,0.0,0.0,0.0
+only in run 2,brand and mic,B lab_condenser,with run 2,48,0.9375,1.0,0.2144,0.0809,0.0208,0.0,0.0769,0.0075,-0.0089,0.0257
+only in run 2,brand and mic,B phone,weights_run1,57,0.807,0.9825,0.5015,0.0768,0.0,0.0,0.0,0.0,0.0,0.0
+only in run 2,brand and mic,B phone,with run 2,57,0.8596,1.0,0.4867,0.1377,0.0526,0.0,0.1045,-0.0148,-0.0345,0.0048
+only in run 2,brand and mic,C contact_piezo,weights_run1,55,0.8,1.0,0.4676,0.0931,0.0,0.0,0.0,0.0,0.0,0.0
+only in run 2,brand and mic,C contact_piezo,with run 2,55,0.8364,1.0,0.4617,0.1067,0.0364,0.0,0.0883,-0.0059,-0.0326,0.0163
+only in run 2,brand and mic,C lab_condenser,weights_run1,52,0.9423,1.0,0.249,0.0796,0.0,0.0,0.0,0.0,0.0,0.0
+only in run 2,brand and mic,C lab_condenser,with run 2,52,0.9231,1.0,0.2565,0.0904,-0.0192,-0.0588,0.0,0.0074,-0.0107,0.0263
+only in run 2,brand and mic,C phone,weights_run1,52,0.7885,0.9808,0.5353,0.0828,0.0,0.0,0.0,0.0,0.0,0.0
+only in run 2,brand and mic,C phone,with run 2,52,0.7885,0.9808,0.5308,0.145,0.0,-0.0435,0.0612,-0.0045,-0.0457,0.0323
+only in run 2,brand and mic,X contact_piezo,weights_run1,165,0.7879,0.9879,0.5981,0.0702,0.0,0.0,0.0,0.0,0.0,0.0
+only in run 2,brand and mic,X contact_piezo,with run 2,165,0.7697,0.9879,0.6048,0.0462,-0.0182,-0.0556,0.0191,0.0067,-0.0362,0.0434
+only in run 2,brand and mic,X lab_condenser,weights_run1,172,0.8488,0.9884,0.4136,0.0678,0.0,0.0,0.0,0.0,0.0,0.0
+only in run 2,brand and mic,X lab_condenser,with run 2,172,0.8488,0.9884,0.3892,0.0877,0.0,-0.022,0.0238,-0.0244,-0.0489,-0.0046
+only in run 2,brand and mic,X phone,weights_run1,173,0.8035,0.9827,0.5493,0.0865,0.0,0.0,0.0,0.0,0.0,0.0
+only in run 2,brand and mic,X phone,with run 2,173,0.7688,0.9827,0.5382,0.0953,-0.0347,-0.0615,-0.0107,-0.011,-0.034,0.0145
+also in run 1,all,all,weights_run1,264,0.8902,1.0,0.3525,0.1213,0.0,0.0,0.0,0.0,0.0,0.0
+also in run 1,all,all,with run 2,264,0.7955,0.9848,0.448,0.0936,-0.0947,-0.1309,-0.0591,0.0956,0.0684,0.1214
+also in run 1,brand,A,weights_run1,68,0.8676,1.0,0.4455,0.1412,0.0,0.0,0.0,0.0,0.0,0.0
+also in run 1,brand,A,with run 2,68,0.7059,0.9559,0.614,0.103,-0.1618,-0.2456,-0.0816,0.1685,0.1193,0.2035
+also in run 1,brand,B,weights_run1,35,0.9714,1.0,0.3135,0.1869,0.0,0.0,0.0,0.0,0.0,0.0
+also in run 1,brand,B,with run 2,35,0.8286,1.0,0.3875,0.0918,-0.1429,-0.2917,-0.0435,0.074,0.0314,0.1288
+also in run 1,brand,C,weights_run1,32,0.7812,1.0,0.4017,0.116,0.0,0.0,0.0,0.0,0.0,0.0
+also in run 1,brand,C,with run 2,32,0.75,1.0,0.4546,0.148,-0.0312,-0.1,0.0,0.0529,0.0151,0.0918
+also in run 1,brand,X,weights_run1,129,0.907,1.0,0.3018,0.1423,0.0,0.0,0.0,0.0,0.0,0.0
+also in run 1,brand,X,with run 2,129,0.845,0.9922,0.3753,0.1085,-0.062,-0.1027,-0.0246,0.0736,0.0443,0.1059
+also in run 1,"A, B and C","A, B and C",weights_run1,135,0.8741,1.0,0.4009,0.121,0.0,0.0,0.0,0.0,0.0,0.0
+also in run 1,"A, B and C","A, B and C",with run 2,135,0.7481,0.9778,0.5175,0.0911,-0.1259,-0.1827,-0.069,0.1166,0.0758,0.1507
+also in run 1,"A, B and C",X,weights_run1,129,0.907,1.0,0.3018,0.1423,0.0,0.0,0.0,0.0,0.0,0.0
+also in run 1,"A, B and C",X,with run 2,129,0.845,0.9922,0.3753,0.1085,-0.062,-0.1027,-0.0246,0.0736,0.0443,0.1059
+also in run 1,brand and mic,A contact_piezo,weights_run1,20,1.0,1.0,0.2915,0.2342,0.0,0.0,0.0,0.0,0.0,0.0
+also in run 1,brand and mic,A contact_piezo,with run 2,20,0.95,0.95,0.3364,0.2389,-0.05,-0.15,0.0,0.0449,0.0012,0.1025
+also in run 1,brand and mic,A lab_condenser,weights_run1,32,0.9062,1.0,0.2995,0.1192,0.0,0.0,0.0,0.0,0.0,0.0
+also in run 1,brand and mic,A lab_condenser,with run 2,32,0.75,1.0,0.4406,0.1591,-0.1562,-0.2857,-0.05,0.141,0.0483,0.2383
+also in run 1,brand and mic,A phone,weights_run1,16,0.625,1.0,0.9299,0.2893,0.0,0.0,0.0,0.0,0.0,0.0
+also in run 1,brand and mic,A phone,with run 2,16,0.3125,0.875,1.3078,0.2674,-0.3125,-0.5294,-0.1176,0.3779,0.288,0.5523
+also in run 1,brand and mic,B contact_piezo,weights_run1,9,0.8889,1.0,0.4715,0.1939,0.0,0.0,0.0,0.0,0.0,0.0
+also in run 1,brand and mic,B contact_piezo,with run 2,9,0.6667,1.0,0.5847,0.134,-0.2222,-0.5714,0.0,0.1132,0.0279,0.2097
+also in run 1,brand and mic,B lab_condenser,weights_run1,14,1.0,1.0,0.1982,0.1692,0.0,0.0,0.0,0.0,0.0,0.0
+also in run 1,brand and mic,B lab_condenser,with run 2,14,1.0,1.0,0.224,0.1888,0.0,0.0,0.0,0.0258,0.0114,0.0528
+also in run 1,brand and mic,B phone,weights_run1,12,1.0,1.0,0.3294,0.2653,0.0,0.0,0.0,0.0,0.0,0.0
+also in run 1,brand and mic,B phone,with run 2,12,0.75,1.0,0.4303,0.1805,-0.25,-0.5,-0.0667,0.1009,0.0443,0.1788
+also in run 1,brand and mic,C contact_piezo,weights_run1,3,1.0,1.0,0.3087,0.2618,0.0,0.0,0.0,0.0,0.0,0.0
+also in run 1,brand and mic,C contact_piezo,with run 2,3,1.0,1.0,0.2637,0.2302,0.0,0.0,0.0,-0.0449,-0.095,0.0042
+also in run 1,brand and mic,C lab_condenser,weights_run1,9,0.8889,1.0,0.1876,0.1401,0.0,0.0,0.0,0.0,0.0,0.0
+also in run 1,brand and mic,C lab_condenser,with run 2,9,0.8889,1.0,0.1846,0.145,0.0,0.0,0.0,-0.003,-0.0382,0.0247
+also in run 1,brand and mic,C phone,weights_run1,20,0.7,1.0,0.512,0.1286,0.0,0.0,0.0,0.0,0.0,0.0
+also in run 1,brand and mic,C phone,with run 2,20,0.65,1.0,0.6048,0.1647,-0.05,-0.15,0.0,0.0928,0.0381,0.1391
+also in run 1,brand and mic,X contact_piezo,weights_run1,39,0.8974,1.0,0.2621,0.1788,0.0,0.0,0.0,0.0,0.0,0.0
+also in run 1,brand and mic,X contact_piezo,with run 2,39,0.8718,1.0,0.3044,0.1681,-0.0256,-0.0857,0.0,0.0423,0.0222,0.0654
+also in run 1,brand and mic,X lab_condenser,weights_run1,47,0.9149,1.0,0.2869,0.1695,0.0,0.0,0.0,0.0,0.0,0.0
+also in run 1,brand and mic,X lab_condenser,with run 2,47,0.8723,0.9787,0.3683,0.1164,-0.0426,-0.1064,0.0,0.0814,0.0234,0.1359
+also in run 1,brand and mic,X phone,weights_run1,43,0.907,1.0,0.354,0.1451,0.0,0.0,0.0,0.0,0.0,0.0
+also in run 1,brand and mic,X phone,with run 2,43,0.7907,1.0,0.4474,0.0993,-0.1163,-0.2333,-0.0323,0.0934,0.0374,0.1801

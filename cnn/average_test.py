@@ -2,12 +2,12 @@
 
     python cnn/average_test.py       needs the models from slide_test.py and change_test.py
 
-  current   average of the four CNNs play.py used until now
+  current   average of the four CNNs play.py used before these
   both      average of four trained on more varied clips and told the firmware
   sharp     the same, but surer of itself: averaging makes the answers too unsure
 
 How much sharper is fitted on half of the validation clips, and all scores come from the other half.
-Writes average.csv, and .cache/both/ for play.py.
+Writes average.csv, and .cache/both/ for the simulator and analyse_run.py.
 """
 from concurrent.futures import ProcessPoolExecutor
 

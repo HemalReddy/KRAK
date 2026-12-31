@@ -58,7 +58,9 @@ class Listener(nn.Module):
 
 
 def to_float(specs, i):
-    return torch.from_numpy(specs[np.sort(i)]).float() / 50 - .2  # dB/10, with background near 0
+    """Pictures of rows i in rising order, so i has to be sorted already to match its labels.
+    The unit is 10 dB, and the background sits at QUIET (.8), not at 0."""
+    return torch.from_numpy(specs[np.sort(i)]).float() / 50 - .2
 
 
 def ring_band(specs, rows):

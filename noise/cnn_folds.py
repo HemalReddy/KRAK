@@ -4,7 +4,8 @@
     python noise/cnn_folds.py 4 4 0 both      the same with the two changes from cnn/change_test.py
     python noise/cnn_folds.py 4 4 0 run1      "both", also learning from official run 1 (see cnn/official.py)
 
-Writes noise/.cache/fold_*.npy. Version 2 used seed 0; versions 3 and 4 average seeds 0 and 1.
+Writes noise/.cache/fold_*.npy. Versions 2 to 4 use the first line, versions 5 and 6 "both", version 7
+"run1", each with seed 0 or the average of seeds 0 and 1.
 
 Same folds and same planted errors as fit_folds.py, so the CNN and the trees can be compared.
 All 20,000 A/B/C clips are used, the baseline's test clips included, because the list has to

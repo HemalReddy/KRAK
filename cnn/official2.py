@@ -12,62 +12,34 @@ learn from those, so the fair comparison is on the recordings that only run 2 ha
 Result: a tie on the 1,027 recordings neither had learnt: 81.3% exact before, 81.0% after; log loss .516 and
 .510 (change -.015 to +.002). On the 264 that weights_run1/ had learnt, it was right on 89.0% and the new CNNs,
 which had not, on 79.6%. So what run 2 adds is mostly knowing recordings that come up again.
+
+Like official.py, this needs a run's clips and true counts in clips/, here of both runs.
 """
 import json
-import shutil
 import sys
 
 import joblib
 import numpy as np
 import pandas as pd
-import torch
-from scipy.io import wavfile
 
-import align_test as A
-import change_test as C
-import data as D
 import official as O
 import train as T
 
 ROOT, OUT = O.ROOT, T.CACHE / "official2"
-VERSIONS = {"joint": 3, "abc": 4}  # and how many of each
 
 
 def make_data():
     """official.py's rows, then the recordings that only run 2 had. held: the held-out safe that played it."""
-    sys.path.insert(0, str(ROOT))
-    import analyse_run
     old, pictures, _, _ = O.load()
-    d1, d = analyse_run.load(226), analyse_run.load(315)
-    d = d[d.safe.isin(d[d.opened].safe)]
-    rng, safes = np.random.default_rng(0), d.drop_duplicates("safe")
-    held = np.concatenate([rng.permutation(g.safe)[:round(len(g) / 5)] for _, g in safes.groupby("safe_brand")])
-    held = d[d.safe.isin(held)].drop_duplicates("sound").set_index("sound").safe
-    sounds = pd.Series(d1.sound.values, "safe" + d1.safe.astype(str) + "_" + d1.code)
+    d1, d = O.recordings(226), O.recordings(315)
+    held = d[d.safe.isin(O.held_out(d))].drop_duplicates("sound").set_index("sound").safe
     run1 = old.split.str.startswith("official")
-    old["held"] = old.recording_id.where(run1).map(sounds).map(held)
-    d = d[~d.sound.isin(d1.sound)].drop_duplicates("sound").rename(columns={"true": "digits_correct"})
-    files = [f"safe{s}_{c}" for s, c in zip(d.safe, d.code)]
-    d = d.assign(recording_id=["run2_" + f for f in files], split="run 2", held=d.sound.map(held))
+    old["held"] = old.recording_id.where(run1).map(d1.set_index("recording_id").sound).map(held)
+    d = d[~d.sound.isin(d1.sound)].drop_duplicates("sound")
+    d = d.assign(recording_id="run2_" + d.recording_id, split="run 2", held=d.sound.map(held))
     both = pd.concat([old, d], ignore_index=True)[old.columns]
-    both["firmware"] = both.firmware.astype(float)
-    OUT.mkdir(exist_ok=True)
-    specs = np.lib.format.open_memmap(OUT / "specs.npy", "w+", np.uint8, (len(both), *pictures.shape[1:]))
-    bank = D.filters()
-    specs[:len(old)] = pictures
-    for i in range(0, len(d), 200):
-        waves = [wavfile.read(ROOT / f"play_logs/run315/{f}.wav")[1] / 32768 for f in files[i:i + 200]]
-        k = len(old) + i
-        specs[k:k + len(waves)] = D.to_bytes(D.pictures(torch.tensor(np.stack(waves), dtype=torch.float32), bank))
-    specs.flush()
-    both.to_csv(OUT / "clips.csv", index=False)
+    O.write_data(both, pictures, d.file.tolist(), OUT)
     print(both.assign(held=both.held.notna()).groupby(["split", "held", "safe_brand"]).size().unstack())
-
-
-def load():
-    clips, specs = pd.read_csv(OUT / "clips.csv"), np.load(OUT / "specs.npy", mmap_mode="r")
-    facts = np.stack([clips.safe_brand == b for b in "ABC"] + [clips.firmware == f for f in (1.4, 2.0)], 1)
-    return clips, specs, facts.astype("float32"), clips.digits_correct.values
 
 
 def rows_for(version, clips, final):
@@ -81,20 +53,9 @@ def rows_for(version, clips, final):
 
 def fit(version, seed, threads, final):
     out = OUT / ("final" if final else "test") / f"{version}_{seed}.pt"
-    if out.exists():
-        return
-    torch.set_num_threads(threads)
-    clips, specs, facts, y = load()
-    known, rows = np.flatnonzero(clips.split == "train"), rows_for(version, clips, final)
-    options = dict(A.OPTIONS, tails=C.tails(clips, specs, known), seed=seed, checkpoint=out.with_suffix(".resume"))
-    if version == "joint":
-        options["shift"] = O.x_shift(clips, specs, known)
-        options["weight"] = 1 / clips.safe_brand[rows].map(clips.safe_brand[rows].value_counts()).values
-    torch.manual_seed(seed)
-    model = T.fit(T.Listener(4 if version == "joint" else 2, 5), specs, facts, y, rows, A.EPOCHS, A.RATE, **options)
-    torch.save(model.state_dict(), out)
-    out.with_suffix(".resume").unlink()
-    print("trained", version, seed, flush=True)
+    if not out.exists():
+        data = O.load(OUT)
+        O.train(version, seed, threads, data, rows_for(version, data[0], final), out)
 
 
 def priors(clips, y, final):
@@ -104,7 +65,7 @@ def priors(clips, y, final):
 
 
 def judge():
-    clips, specs, facts, y = load()
+    clips, specs, facts, y = O.load(OUT)
     B, before = clips.safe_brand.values, ROOT / "weights_run1"
     shift = O.x_shift(clips, specs, np.flatnonzero(clips.split == "train"))
     prior = {"weights_run1": json.loads((before / "tables.json").read_text())["prior"],
@@ -118,7 +79,7 @@ def judge():
             for x, kind, file in ((True, "joint", "x"), (False, "abc", "abc")):
                 k = (B[i] == "X") == x
                 paths = [before / f"{file}_{s}.pt" if v == "weights_run1" else OUT / f"test/{kind}_{s}.pt"
-                         for s in range(VERSIONS[kind])]
+                         for s in range(O.SEEDS[kind])]
                 p[k] = O.answers(paths, specs, facts, i[k], shift if x else None)
             said[v] = O.evidence(p, np.stack([prior[v][b] for b in B[i]]))
             kept.append(pd.DataFrame(said[v]).assign(models=v, clips=name, brand=B[i], safe=clips.held.values[i],
@@ -139,23 +100,16 @@ def judge():
     print(res.to_string())
 
 
-def save_final():
-    folder, tables = ROOT / "weights_run2", json.loads((ROOT / "weights_run1/tables.json").read_text())
-    clips, _, _, y = load()
-    tables["prior"] = priors(clips, y, True)
-    folder.mkdir(exist_ok=True)
-    (folder / "tables.json").write_text(json.dumps(tables, indent=1))
-    for version, name in (("joint", "x"), ("abc", "abc")):
-        for s in range(VERSIONS[version]):
-            shutil.copy(OUT / f"final/{version}_{s}.pt", folder / f"{name}_{s}.pt")
-
-
 if __name__ == "__main__":
     kind = sys.argv[1]
     if kind == "data":
         make_data()
     else:
         (OUT / kind).mkdir(exist_ok=True)
-        jobs = [(v, s) for v, n in VERSIONS.items() for s in range(n)]
+        jobs = [(v, s) for v in ("joint", "abc") for s in range(O.SEEDS[v])]
         joblib.Parallel(int(sys.argv[2]))(joblib.delayed(fit)(*j, int(sys.argv[3]), kind == "final") for j in jobs)
-        save_final() if kind == "final" else judge()
+        if kind == "test":
+            judge()
+        else:
+            clips, _, _, y = O.load(OUT)
+            O.save_final("weights_run2", OUT / "final", priors(clips, y, True))

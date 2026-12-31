@@ -20,9 +20,8 @@ import numpy as np
 import pandas as pd
 
 import analyse_run as R
-from play import FLOOR, ROOT, Ears
-from search import DIGITS, MAX_GUESSES, Search, marks, shared_digits
-import official as O  # play.py puts cnn/ and search/ on the path
+from play import ROOT, Ears
+import official as O  # play.py puts cnn/ on the path
 import train as T
 
 SAVED = T.CACHE / "run2_heard.pkl"
@@ -61,34 +60,6 @@ def hearing(d, old, new):
     return pd.DataFrame(rows)
 
 
-def play(pools, brand, seed, n=20):
-    """Marks in n simulated safes. Every version gets the same codes and the same draws.
-    pools: {version: (table of new clips, table of repeated clips, share of repeated clips)}"""
-    table = json.loads((ROOT / "weights/tables.json").read_text())["heard_as"][brand]
-    rng, ready = np.random.default_rng([seed, 1]), {}
-    safes = next(iter(pools.values()))[0].safe.unique()
-    drawn = rng.choice(safes, len(safes))  # other safes every time, so that the range covers their luck too
-    for v, (new, again, share) in pools.items():
-        new = pd.concat([new[new.safe == s] for s in drawn])
-        ready[v] = [[g.loc[g.true == t, range(7)].values for t in range(6)] for g in (new, again)], share
-    rows = []
-    for k in range(n):
-        code, row = f"{np.random.default_rng([seed, k]).integers(10 ** DIGITS):06d}", dict(brand=brand, seed=seed)
-        for v, (pool, share) in ready.items():
-            search = Search(np.ones(7) / 7, table, FLOOR[brand])  # the prior is already divided out
-            for used in range(1, MAX_GUESSES + 1):
-                guess = search.next_guess()
-                ticks = shared_digits(code, guess)
-                if ticks == DIGITS:
-                    break
-                draw = np.random.default_rng([seed, k, used])
-                heard = pool[int(draw.random() < share)][ticks]
-                search.update(guess, heard[draw.integers(len(heard))])
-            row[v] = marks(ticks == DIGITS, used, ticks)
-        rows.append(row)
-    return rows
-
-
 def main():
     d = load()
     opened = d[~d.opened]
@@ -107,7 +78,7 @@ def main():
         fresh, again, share = table(new, i & ~seen), table(new, i & seen), seen[i].mean()
         pools = {"run 1's CNNs": (table(old, i & ~seen), again, 0), "run 2's CNNs": (fresh, again, 0),
                  "and repeats": (fresh, again, share), "no phone": (fresh[fresh.mic != "phone"], again, 0)}
-        jobs += [joblib.delayed(play)(pools, b, s) for s in range(24)]
+        jobs += [joblib.delayed(O.play)(pools, b, s, 20) for s in range(24)]
     m = pd.DataFrame(sum(joblib.Parallel(int(sys.argv[1]))(jobs), []))
     versions = m.columns[2:]
     m = m.groupby(["brand", "seed"])[list(versions)].mean()

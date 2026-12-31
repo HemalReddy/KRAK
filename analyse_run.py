@@ -6,24 +6,19 @@ Once a safe is open its code is known, so the true tick count of every guess on 
 "expected" is the CNN's accuracy on validation clips (hidden brands stand in for X), reweighted to
 this run's mix of true counts, because low counts come up far more often in a game than in the dataset.
 """
-import hashlib
 import sys
 
 import joblib
 import numpy as np
 import pandas as pd
-from scipy.io import wavfile
 
 import play
 import train as T
+from official import sound
 from play import ROOT, shared_digits
 
 P = [f"p{t}" for t in range(7)]
 MODEL_POOLS = {**{b: [f"both:{b}"] for b in "ABC"}, "X": [f"new60:{b}" for b in "ABC"]}
-
-
-def sound(path):
-    return hashlib.sha256(wavfile.read(path)[1].tobytes()).hexdigest()
 
 
 def load(run):

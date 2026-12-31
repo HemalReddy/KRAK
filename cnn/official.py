@@ -6,9 +6,10 @@
     python cnn/official.py simulate X 8     marks in simulated safes, from the answers above
     python cnn/official.py final 4 4        CNNs for play.py --models weights_run1, from all of run 1
 
-Needs play_logs/ from the run, which is not in git. Once a safe is open its code is known, and so is the
-true count of every guess on it. Hemal reports that learning from these recordings is allowed. It is a
-separate experiment, so nothing here touches weights/, which play.py uses unless told otherwise.
+Needs the run's clips and true counts in clips/, which is not in git: unpack run226_clips.zip there, or make
+them from play_logs/ with run_info.py, which says how the counts are known. Hemal reports that learning from
+these recordings is allowed. It is a separate experiment, so nothing here touches weights/, which play.py
+uses unless told otherwise.
 
 A fifth of the safes per brand is held out, chosen before any training. A recording that was also played
 in a held-out safe is never trained on. Each version changes one thing from the one before:
@@ -29,6 +30,7 @@ Result for A, B and C (official_ABC.csv): a small gain, clear only on the 2,999 
 The final CNNs are "joint" for X and "abc" with the validation clips too, as in weights/. They learnt from
 every recording of run 1, held-out safes included, so nothing here can measure them.
 """
+import hashlib
 import json
 import shutil
 import sys
@@ -46,41 +48,61 @@ import evaluate as E
 import train as T
 
 ROOT, OUT, RUN = T.HERE.parent, T.CACHE / "official", 226
+sys.path.insert(0, str(ROOT / "search"))
+from search import DIGITS, MAX_GUESSES, Search, marks, shared_digits  # noqa: E402
+
 REPEATS = {"A": .26, "B": .16, "C": .18, "X": .21}  # share of run 1's clips also played in another of its safes
 SEEDS = {"tuned": 3, "joint": 3, "plain": 3, "abc": 4}
 
 
-def make_data():
-    """One row per different recording, after the dataset's own rows, with pictures in the same order."""
-    sys.path.insert(0, str(ROOT))
-    import analyse_run  # here, because only this step needs the run's files and SUTT's client.py
-    d = analyse_run.load(RUN)
-    d = d[d.safe.isin(d[d.opened].safe)]
+def sound(path):
+    """A fingerprint of the samples, to find recordings that were played more than once."""
+    return hashlib.sha256(wavfile.read(path)[1].tobytes()).hexdigest()
+
+
+def recordings(run):
+    """A run's clips in the order they were played, with their true counts. Safes that stayed shut have none."""
+    d = pd.read_csv(ROOT / f"clips/run{run}_info.csv").dropna(subset="ticks")
+    d["digits_correct"] = d.ticks.astype(int)
+    d["recording_id"] = d.file.str.extract(r"_(safe\d+_\d+)\.wav")[0]
+    d["safe"] = d.recording_id.str.extract(r"safe(\d+)_")[0].astype(int)
+    d["sound"] = [sound(ROOT / f"clips/run{run}/{f}") for f in d.file]
+    return d
+
+
+def held_out(d):
+    """A fifth of the safes per brand."""
     rng, safes = np.random.default_rng(0), d.drop_duplicates("safe")
-    held = np.concatenate([rng.permutation(g.safe)[:round(len(g) / 5)] for _, g in safes.groupby("safe_brand")])
-    d["split"] = np.where(d.safe.isin(held), "official held out", "official")
+    return np.concatenate([rng.permutation(g.safe)[:round(len(g) / 5)] for _, g in safes.groupby("safe_brand")])
+
+
+def write_data(clips, old, files, folder):
+    """Save the table, and pictures in the same order: the old ones, then those of the run's files."""
+    folder.mkdir(exist_ok=True)
+    clips.to_csv(folder / "clips.csv", index=False)
+    specs, bank = np.lib.format.open_memmap(folder / "specs.npy", "w+", np.uint8, (len(clips), *old.shape[1:])), D.filters()
+    specs[:len(old)] = old
+    for i in range(0, len(files), 200):
+        waves = [wavfile.read(ROOT / "clips" / f.split("_")[0] / f)[1] / 32768 for f in files[i:i + 200]]
+        k = len(old) + i
+        specs[k:k + len(waves)] = D.to_bytes(D.pictures(torch.tensor(np.stack(waves), dtype=torch.float32), bank))
+    specs.flush()
+
+
+def make_data():
+    """One row per different recording, after the dataset's own rows."""
+    d, (clips, specs, _, _) = recordings(RUN), T.load()
+    d["split"] = np.where(d.safe.isin(held_out(d)), "official held out", "official")
     d = d.sort_values("split", ascending=False, kind="stable").drop_duplicates("sound")  # held-out safes come first
-    d = d.rename(columns={"true": "digits_correct"}).assign(recording_id=[f"safe{s}_{c}" for s, c in zip(d.safe, d.code)])
-    clips, specs, _, _ = T.load()
     clips["firmware"] = C.FACTS.firmware[clips.recording_id].values
     columns = ["recording_id", "safe_brand", "firmware", "mic", "digits_correct", "split", "safe"]
     both = pd.concat([clips, d], ignore_index=True)[columns]
-    both["firmware"] = both.firmware.astype(float)
-    OUT.mkdir(exist_ok=True)
-    pictures = np.lib.format.open_memmap(OUT / "specs.npy", "w+", np.uint8, (len(both), *specs.shape[1:]))
-    pictures[:len(clips)] = specs
-    bank = D.filters()
-    for i in range(0, len(d), 200):
-        waves = [wavfile.read(ROOT / f"play_logs/run{RUN}/{r}.wav")[1] / 32768 for r in d.recording_id[i:i + 200]]
-        k = len(clips) + i
-        pictures[k:k + len(waves)] = D.to_bytes(D.pictures(torch.tensor(np.stack(waves), dtype=torch.float32), bank))
-    pictures.flush()
-    both.to_csv(OUT / "clips.csv", index=False)
+    write_data(both, specs, d.file.tolist(), OUT)
     print(pd.crosstab([both.split, both.safe_brand], both.digits_correct, margins=True))
 
 
-def load():
-    clips, specs = pd.read_csv(OUT / "clips.csv"), np.load(OUT / "specs.npy", mmap_mode="r")
+def load(folder=OUT):
+    clips, specs = pd.read_csv(folder / "clips.csv"), np.load(folder / "specs.npy", mmap_mode="r")
     facts = np.stack([clips.safe_brand == b for b in "ABC"] + [clips.firmware == f for f in (1.4, 2.0)], 1)
     return clips, specs, facts.astype("float32"), clips.digits_correct.values
 
@@ -98,21 +120,18 @@ def x_shift(clips, specs, known):
     return A.shifts(specs, B, {**{b: known[B[known] == b] for b in "ABC"}, "X": np.flatnonzero(clips.split == "X")})
 
 
-def fit(version, seed, threads, final=False):
-    out = (OUT / "final" if final else OUT) / f"{version}_{seed}.pt"
-    if out.exists():
-        return
+def train(version, seed, threads, data, rows, out):
+    """One CNN that learns from these rows, saved to out."""
     torch.set_num_threads(threads)
-    clips, specs, facts, y = load()
-    known, x, abc = parts(clips, final)
+    clips, specs, facts, y = data
+    known = np.flatnonzero(clips.split == "train")
     options = dict(A.OPTIONS, tails=C.tails(clips, specs, known), seed=seed, checkpoint=out.with_suffix(".resume"))
     if version in ("tuned", "joint"):
         options["shift"] = x_shift(clips, specs, known)
     if version == "tuned":
         base = torch.load(T.CACHE / f"align/both_X{A.tag(seed)}.pt")
-        model = E.fine_tune(base, x, known, (specs, facts, y), options)
+        model = E.fine_tune(base, rows, known, (specs, facts, y), options)
     else:
-        rows = np.r_[known, abc if version == "abc" else x]
         if version != "abc":
             options["weight"] = 1 / clips.safe_brand[rows].map(clips.safe_brand[rows].value_counts()).values
         torch.manual_seed(seed)
@@ -120,6 +139,14 @@ def fit(version, seed, threads, final=False):
     torch.save(model.state_dict(), out)
     out.with_suffix(".resume").unlink()
     print("trained", version, seed, flush=True)
+
+
+def fit(version, seed, threads, final=False):
+    out = (OUT / "final" if final else OUT) / f"{version}_{seed}.pt"
+    if not out.exists():
+        data = load()
+        known, x, abc = parts(data[0], final)
+        train(version, seed, threads, data, x if version == "tuned" else np.r_[known, abc if version == "abc" else x], out)
 
 
 def answers(paths, specs, facts, rows, shift=None):
@@ -203,64 +230,63 @@ def judge(kind):
     print(res.to_string())
 
 
-def save_final():
-    """Lay the final CNNs out like weights/. heard_as stays: it only plans guesses, and hardly matters."""
-    folder, tables = ROOT / "weights_run1", json.loads((ROOT / "weights/tables.json").read_text())
+def final_prior():
     clips, _, _, y = load()
     known, x, abc = parts(clips, final=True)
-    both = np.r_[known, abc]
-    B = clips.safe_brand.values
-    tables["prior"] = {b: counts(y[both][B[both] == b]).tolist() for b in "ABC"} | {"X": counts(y[x]).tolist()}
+    both, B = np.r_[known, abc], clips.safe_brand.values
+    return {b: counts(y[both][B[both] == b]).tolist() for b in "ABC"} | {"X": counts(y[x]).tolist()}
+
+
+def save_final(name, source, prior):
+    """Lay the final CNNs out like weights/. heard_as stays: it only plans guesses, and hardly matters."""
+    folder, tables = ROOT / name, json.loads((ROOT / "weights/tables.json").read_text())
     folder.mkdir(exist_ok=True)
-    (folder / "tables.json").write_text(json.dumps(tables, indent=1))
-    for version, name in (("joint", "x"), ("abc", "abc")):
+    (folder / "tables.json").write_text(json.dumps(dict(tables, prior=prior), indent=1))
+    for version, file in (("joint", "x"), ("abc", "abc")):
         for s in range(SEEDS[version]):
-            shutil.copy(OUT / f"final/{version}_{s}.pt", folder / f"{name}_{s}.pt")
+            shutil.copy(source / f"{version}_{s}.pt", folder / f"{file}_{s}.pt")
 
 
-def play(brand, versions, seed, share, n=40):
-    """Marks in n simulated safes. Every version gets the same codes and clips, drawn from held-out safes.
-    share: how often a clip is one the CNNs learnt from instead."""
-    sys.path.insert(0, str(ROOT / "search"))
-    from search import DIGITS, MAX_GUESSES, Search, marks, shared_digits
-    floor, table = {"X": .03}.get(brand, .01), json.loads((ROOT / "weights/tables.json").read_text())["heard_as"][brand]
-    d = pd.read_pickle(OUT / f"answers_{'X' if brand == 'X' else 'ABC'}.pkl")
-    d = d[d.brand == brand]
-    rng = np.random.default_rng([seed, 1])
-    safes = d[d.clips == "held-out safes"].safe.unique()
+def play(pools, brand, seed, n):
+    """Marks in n simulated safes. Every version gets the same codes and the same draws.
+    pools: {version: (answers to new clips, answers to clips it had learnt, how often to draw from those)}"""
+    table = json.loads((ROOT / "weights/tables.json").read_text())["heard_as"][brand]
+    rng, ready = np.random.default_rng([seed, 1]), {}
+    safes = next(iter(pools.values()))[0].safe.unique()
     drawn = rng.choice(safes, len(safes))  # other safes every time, so that the range covers their luck too
-    pools = {}
-    for v in versions:
-        new, old = (d[(d.pool == v) & (d.clips == c)] for c in ("held-out safes", "trained on"))
+    for v, (new, again, share) in pools.items():
         new = pd.concat([new[new.safe == s] for s in drawn])
-        pools[v] = [[g.loc[g.label == t, [f"p{i}" for i in range(7)]].values for t in range(6)] for g in (new, old)]
+        ready[v] = [[g.loc[g.true == t, range(7)].values for t in range(6)] for g in (new, again)], share
     rows = []
     for k in range(n):
-        code, row = f"{np.random.default_rng([seed, k]).integers(10 ** DIGITS):06d}", {}
-        for v in versions:
-            search = Search(np.ones(7) / 7, table, floor)  # the prior is already divided out, see evidence()
+        code, row = f"{np.random.default_rng([seed, k]).integers(10 ** DIGITS):06d}", dict(brand=brand, seed=seed)
+        for v, (pool, share) in ready.items():
+            # The prior is already divided out, see evidence(). The floors are those of play.py.
+            search = Search(np.ones(7) / 7, table, .03 if brand == "X" else .01)
             for used in range(1, MAX_GUESSES + 1):
                 guess = search.next_guess()
                 ticks = shared_digits(code, guess)
                 if ticks == DIGITS:
                     break
                 draw = np.random.default_rng([seed, k, used])
-                pool = pools[v][int(draw.random() < share)][ticks]
-                search.update(guess, pool[draw.integers(len(pool))])
+                heard = pool[int(draw.random() < share)][ticks]
+                search.update(guess, heard[draw.integers(len(heard))])
             row[v] = marks(ticks == DIGITS, used, ticks)
         rows.append(row)
-    return pd.DataFrame(rows).mean()
+    return rows
 
 
 def simulate(kind, workers):
     """Marks per safe: with new recordings only, and if run 2 repeats run 1's recordings as run 1 repeated its own."""
-    out = []
+    out, names = [], {"label": "true", **{f"p{t}": t for t in range(7)}}
     for b in ("X" if kind == "X" else "ABC"):
-        d = pd.read_pickle(OUT / f"answers_{kind}.pkl").query("brand == @b")
+        d = pd.read_pickle(OUT / f"answers_{kind}.pkl").query("brand == @b").rename(columns=names)
         versions = list(d.pool.unique())
         for repeats in (False, True):
             share = REPEATS[b] if repeats else 0
-            got = pd.DataFrame(joblib.Parallel(workers)(joblib.delayed(play)(b, versions, s, share) for s in range(30)))
+            pools = {v: (g[g.clips == "held-out safes"], g[g.clips == "trained on"], share) for v, g in d.groupby("pool")}
+            got = joblib.Parallel(workers)(joblib.delayed(play)(pools, b, s, 40) for s in range(30))
+            got = pd.DataFrame(sum(got, [])).groupby("seed")[versions].mean()
             for v in versions:
                 gain = got[v] - got.current
                 low, high = np.percentile(gain, [2.5, 97.5])
@@ -279,7 +305,7 @@ if __name__ == "__main__":
         (OUT / "final").mkdir(exist_ok=True)
         jobs = [(v, s) for v in ("joint", "abc") for s in range(SEEDS[v])]
         joblib.Parallel(int(sys.argv[2]))(joblib.delayed(fit)(*j, int(sys.argv[3]), final=True) for j in jobs)
-        save_final()
+        save_final("weights_run1", OUT / "final", final_prior())
     else:
         jobs = [(v, s) for v in (("tuned", "joint", "plain") if kind == "X" else ("abc",)) for s in range(SEEDS[v])]
         joblib.Parallel(int(sys.argv[2]))(joblib.delayed(fit)(*j, int(sys.argv[3])) for j in jobs)

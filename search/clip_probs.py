@@ -1,6 +1,6 @@
 """Model probabilities for clips the model did NOT train on, for the simulator.
 
-    python search/clip_probs.py      writes search/clip_probs.joblib
+    python search/clip_probs.py      writes search/clip_probs.joblib (needs baseline/train_baseline.py --final)
 
 If the simulator used clips the model had learnt from, the model would look better than it is.
 The 2,999 test clips are not used. Pools made here:

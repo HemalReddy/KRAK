@@ -7,6 +7,8 @@
 Writes noise/.cache/fold_*.npy. Versions 2 to 4 use the first line, versions 5 and 6 "both", version 7
 "run1", each with seed 0 or the average of seeds 0 and 1.
 
+Needs baseline/features.py and fit_folds.py first, and "run1" also cnn/official.py data.
+
 Same folds and same planted errors as fit_folds.py, so the CNN and the trees can be compared.
 All 20,000 A/B/C clips are used, the baseline's test clips included, because the list has to
 cover them. These models are for the Noise list only and are never used as the listener.

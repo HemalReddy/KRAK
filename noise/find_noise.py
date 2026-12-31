@@ -1,6 +1,8 @@
 """Version 1 of the Noise list: rank clips by how likely their label is wrong, with the trees.
 
-    python noise/find_noise.py       writes noise/noise_v1.csv (needs fold_probs.joblib)
+    python noise/find_noise.py       writes noise/noise_v1.csv
+
+Needs fold_probs.joblib from fit_folds.py, and search/clip_probs.joblib from clip_probs.py for the X clips.
 
 Where the model is nearly sure, leftover misses are almost all one count off, and the trainee
 has about three times as many. So the question asked of every label is: how likely is a slip

@@ -2,6 +2,7 @@
 
     python cnn/evaluate.py augment --augment      give the same options the version was trained with
 
+Needs search/clip_probs.py first.
 Writes compare.csv and .cache/clip_probs.joblib, which has the layout the safe simulator reads.
 The fine-tuning recipe below was fixed before looking at any X result.
 """

@@ -2,7 +2,7 @@
 
     python cnn/align_average.py 4 4       workers, threads each; run again to carry on after a stop
 
-Same test as align_test.py: hide a brand, learn it from 60 clips (five picks), score its validation
+Needs align_test.py first, and is the same test: hide a brand, learn it from 60 clips (five picks), score its validation
 clips. Then X, five-fold. Writes align_average.csv: each seed alone, and the average of all, for the
 aligned recipe and for "both", which adds more varied clips and the firmware.
 """

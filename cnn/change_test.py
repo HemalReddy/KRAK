@@ -10,7 +10,7 @@
   long       both, plus a third picture with a 100 ms window (run data.py long first); compared with both
 
 Scored on validation clips labelled by the two technicians, whose labels are almost clean.
-Adds to change.csv: every seed alone, and the average of the four.
+Needs slide_test.py first, for the four before. Adds to change.csv: every seed alone, and the average of the four.
 """
 import sys
 

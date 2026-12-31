@@ -13,7 +13,7 @@ Result: a tie on the 1,027 recordings neither had learnt: 81.3% exact before, 81
 .510 (change -.015 to +.002). On the 264 that weights_run1/ had learnt, it was right on 89.0% and the new CNNs,
 which had not, on 79.6%. So what run 2 adds is mostly knowing recordings that come up again.
 
-Like official.py, this needs a run's clips and true counts in clips/, here of both runs.
+Needs official.py data first, and the clips and true counts of both runs in clips/ (see official.py).
 """
 import json
 import sys

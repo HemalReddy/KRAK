@@ -7,9 +7,11 @@
     python cnn/official.py final 4 4        CNNs for play.py --models weights_run1, from all of run 1
 
 Needs the run's clips and true counts in clips/, which is not in git: unpack run226_clips.zip there, or make
-them from play_logs/ with run_info.py, which says how the counts are known. Hemal reports that learning from
-these recordings is allowed. It is a separate experiment, so nothing here touches weights/, which play.py
-uses unless told otherwise.
+them from play_logs/ with run_info.py, which says how the counts are known. "data" and "final" also need
+baseline/features.py and cnn/data.py. X needs align_average.py as well, and ABC change_test.py both.
+
+Hemal reports that learning from these recordings is allowed. It is a separate experiment, so nothing here
+touches weights/, which play.py uses unless told otherwise.
 
 A fifth of the safes per brand is held out, chosen before any training. A recording that was also played
 in a held-out safe is never trained on. Each version changes one thing from the one before:

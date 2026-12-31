@@ -1,6 +1,6 @@
 """What does the averaged CNN still get wrong?
 
-    python cnn/errors.py       writes errors.txt
+    python cnn/errors.py       writes errors.txt (needs slide_test.py)
 
 Only validation clips labelled by the two technicians are used: their labels are almost all right
 (see noise/patterns.py), so a miss here is the CNN's own mistake. Counts and gaps between clicks

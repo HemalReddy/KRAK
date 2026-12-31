@@ -1,6 +1,6 @@
 """Out-of-fold probabilities for all 20,000 A/B/C clips, with true and with corrupted labels.
 
-    python noise/fit_folds.py        writes noise/fold_probs.joblib
+    python noise/fit_folds.py        writes noise/fold_probs.joblib (needs baseline/features.py)
 
 A model that has seen a clip's label can simply remember it, wrong or not. So each clip is
 judged by a model trained on the other four fifths. To learn how well this catches errors, we

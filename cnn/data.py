@@ -3,6 +3,8 @@
     python cnn/data.py        writes specs.npy and clips.csv to cnn/.cache (ignored by git)
     python cnn/data.py long   writes specs3.npy (0.8 GB), only needed for "change_test.py long"
 
+Needs baseline/features.py first.
+
 Each clip becomes two pictures on the same time and pitch grid, because one window can't do both:
   channel 0: 10 ms window, sharp in time, to keep close clicks apart
   channel 1: 40 ms window, sharp in pitch, to hear how high a click rings

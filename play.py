@@ -1,7 +1,7 @@
 """Play a run: listen with the CNN, pick guesses with the Bayesian search.
 
     python play.py                 practice
-    python play.py --official      uses up one of your 3 official runs, after you type a confirmation
+    python play.py --official      uses up one of your 4 official runs, after you type a confirmation
     add --models weights_run1      to listen with the CNNs that also learnt from official run 1;
                                    weights_run2 learnt from runs 1 and 2
 
@@ -28,7 +28,7 @@ from ears import Ears  # noqa: E402
 from client import DEFAULT_URL, KrakClient, KrakError, ask_token  # noqa: E402
 from search import MAX_GUESSES, Search, marks, shared_digits  # noqa: E402
 
-OFFICIAL_RUNS = 3  # the competition gives everyone this many
+OFFICIAL_RUNS = 4  # the competition gave everyone 3, then one more; the portal has the last word
 WAIT = 30  # seconds between tries when the portal can't be reached, after the client's own six tries
 GAP = .14  # seconds to wait before each guess; the portal allows 8 a second
 FLOOR = {"A": .01, "B": .01, "C": .01, "X": .03}  # chosen in the simulator, on tuning clips

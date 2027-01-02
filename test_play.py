@@ -119,7 +119,9 @@ def check_starting():
     assert start([], "start official run 2") == ([], None)
     assert start([], "start official run 1") == (["official"], 101)
     assert start(["finished"], "start official run 2") == (["official"], 101)
-    assert start(["finished"] * 3, "start official run 4") == ([], None)  # none left
+    assert start(["finished"] * 3, "start official run 3") == ([], None)
+    assert start(["finished"] * 3, "start official run 4") == (["official"], 101)
+    assert start(["finished"] * 4, "start official run 5") == ([], None)  # none left
     assert start(["active", "finished"], "") == ([], 9)  # already open: carries on without asking
     assert start([], "start official run 1", lose=True) == (["official"], 101)  # reply lost: found, not started twice
 

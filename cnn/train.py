@@ -50,35 +50,11 @@ class Listener(nn.Module):
             nn.Conv1d(96, 96, 9, padding=8, dilation=2, bias=False), nn.BatchNorm1d(96), nn.ReLU())
         self.answer = nn.Sequential(nn.Dropout(.3), nn.Linear(192, 7))
 
-    def moments(self, x, brand):
-        """96 numbers for each of 78 moments, 16 ms apart."""
-        return self.listen(self.squeeze(self.see(x)).squeeze(2) + self.brand(brand)[:, :, None])
-
     def forward(self, x, brand):
-        x = self.moments(x, brand)
+        x = self.squeeze(self.see(x)).squeeze(2) + self.brand(brand)[:, :, None]
+        x = self.listen(x)
         # The average over time acts like a count of clicks; the maximum says whether something happened at all.
         return self.answer(torch.cat([x.mean(2), x.amax(2)], 1))
-
-
-class Counter(Listener):
-    """The same network, but its answer is built by counting instead of picking one of seven classes.
-
-    Every moment gets the chance that a real tick starts there. Going through the moments in order, the chance
-    of having counted k ticks so far is: k before and no tick now, or k - 1 before and a tick now.
-    """
-
-    def __init__(self, channels=2, facts=3):
-        super().__init__(channels, facts)
-        self.answer = nn.Sequential(nn.Dropout(.3), nn.Conv1d(96, 1, 1))
-        nn.init.constant_(self.answer[1].bias, -3.)  # start at about 4 ticks a clip, not at 39
-
-    def forward(self, x, brand):
-        tick = self.answer(self.moments(x, brand)).sigmoid()  # clips, 1, moments
-        count = nn.functional.one_hot(torch.zeros(len(x), dtype=torch.long), 7).float()  # surely 0 so far
-        for t in tick.unbind(2):
-            count = count * (1 - t) + nn.functional.pad(count, (1, 0))[:, :7] * t
-        # More than 6 can't happen, so that share is dropped; the softmax that follows makes the rest add up to 1.
-        return count.clamp(min=1e-7).log()
 
 
 def to_float(specs, i):

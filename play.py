@@ -3,7 +3,7 @@
     python play.py                 practice
     python play.py --official      uses up one of your 4 official runs, after you type a confirmation
     add --models weights_run1      to listen with the CNNs that also learnt from official run 1;
-                                   weights_run2 learnt from runs 1 and 2
+                                   weights_run2 learnt from runs 1 and 2, and weights_run3 from all three
 
 Carries on with your open run of that kind, or starts one. Stop it whenever you like and run the
 same command again: the portal remembers every guess and resends old recordings for free. If the
@@ -196,7 +196,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--official", action="store_true",
                         help="play an official run; asks you to confirm before starting one")
-    parser.add_argument("--models", default="weights", choices=["weights", "weights_run1", "weights_run2"],
+    parser.add_argument("--models", default="weights", choices=["weights", "weights_run1", "weights_run2", "weights_run3"],
                         help="which CNNs listen; a run carries on only with the ones it began with")
     options = parser.parse_args()
     kind = "official" if options.official else "practice"

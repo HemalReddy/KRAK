@@ -122,7 +122,7 @@ def x_shift(clips, specs, known):
     return A.shifts(specs, B, {**{b: known[B[known] == b] for b in "ABC"}, "X": np.flatnonzero(clips.split == "X")})
 
 
-def train(version, seed, threads, data, rows, out, network=T.Listener):
+def train(version, seed, threads, data, rows, out):
     """One CNN that learns from these rows, saved to out."""
     torch.set_num_threads(threads)
     clips, specs, facts, y = data
@@ -137,7 +137,7 @@ def train(version, seed, threads, data, rows, out, network=T.Listener):
         if version != "abc":
             options["weight"] = 1 / clips.safe_brand[rows].map(clips.safe_brand[rows].value_counts()).values
         torch.manual_seed(seed)
-        model = T.fit(network(4 if version == "joint" else 2, 5), specs, facts, y, rows, A.EPOCHS, A.RATE, **options)
+        model = T.fit(T.Listener(4 if version == "joint" else 2, 5), specs, facts, y, rows, A.EPOCHS, A.RATE, **options)
     torch.save(model.state_dict(), out)
     out.with_suffix(".resume").unlink()
     print("trained", version, seed, flush=True)
@@ -151,12 +151,12 @@ def fit(version, seed, threads, final=False):
         train(version, seed, threads, data, x if version == "tuned" else np.r_[known, abc if version == "abc" else x], out)
 
 
-def answers(paths, specs, facts, rows, shift=None, network=T.Listener):
+def answers(paths, specs, facts, rows, shift=None):
     """Average answer of several CNNs."""
     p = []
     for path in paths:
         state = torch.load(path)
-        model = network(state["see.0.weight"].shape[1], 5)
+        model = T.Listener(state["see.0.weight"].shape[1], 5)
         model.load_state_dict(state)
         p.append(T.predict(model, specs, facts, rows, shift))
     return np.mean(p, 0)

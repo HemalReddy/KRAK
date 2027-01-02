@@ -2,8 +2,8 @@
 
     python run_info.py 226      writes clips/run226/ and clips/run226_info.csv (not in git)
 
-predict.py, cnn/official.py and cnn/official2.py read these. run226_clips.zip and run315_clips.zip hold the
-same files, so unpacking them into clips/ does the same without play_logs/.
+predict.py and cnn/official.py, official2.py and official3.py read these. run226_clips.zip, run315_clips.zip and
+run622_clips.zip hold the same files, so unpacking them into clips/ does the same without play_logs/.
 
 The portal gives recordings no names, so they get the ones SUTT's client.py uses: run226_safe12_012345.wav
 is guess 012345 on safe 12 of run 226. They are listed by safe, then in the order they were guessed.

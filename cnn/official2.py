@@ -45,7 +45,7 @@ def make_data():
 def rows_for(version, clips, final):
     """The rows weights_run1/ learnt from, plus run 2's. X learns together with the dataset's training clips."""
     split, x = clips.split, clips.safe_brand == "X"
-    extra = split.str.startswith("official") | (split == "run 2")
+    extra = split.str.startswith("official") | split.isin(["run 2", "run 3"])  # official3.py adds run 3
     use = (split == "train") | (extra | (split == "X")) & x if version == "joint" else \
         split.isin(["train", "validation"]) | extra & ~x
     return np.flatnonzero(use if final else use & clips.held.isna())
